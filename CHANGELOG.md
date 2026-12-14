@@ -31,3 +31,87 @@
   - Concept check, in the student's words: the input "gets the accessible name 'City' from the label's text", and a test finds it with `screen.getByRole('textbox', { name: 'City' })`.
 - **TODO:** Apply the planned fixes for labels, placeholder text and button name. Decide whether the current result needs its own refresh, or whether refetch on saved items (Feature 4) is enough. Write `SearchBar` behavior tests in Feature 8.
 - **Skills used:** /review
+
+## 2026-12-15 — Feature 2 wrap-up: refresh strategy for the current result
+
+- **Did:** The student committed the layout and `SearchBar` (`93ed983`), with visible labels on the city input and units select. As of this entry, the button still reads "Submit" and the results placeholder still shows "Searching...". Those two planned fixes are still open.
+- **Options considered:** Fresh data for an already-searched query: add a refresh to the current result, or rely on refetch of saved items (Feature 4).
+- **Decision & justification:** Rely on saved-item refetch. In the student's words: "If I want fresh data I can save and refetch or change something. We are keeping the current result simple."
+- **Concepts explained:** A single `<select>` has a different ARIA role from `textbox` (the student will look it up). A string `name` in `getByRole` matches exactly, while a regex tolerates wording changes.
+- **TODO:** Rename the button to "Search" and replace the "Searching..." placeholder. Then plan Feature 3.
+
+## 2026-12-15 — Feature 3: plan fetch, loading & error
+
+- **Did:** The student planned Feature 3; no code yet.
+  - **Request flow:** two requests per search, the Open-Meteo geocoding API first (city → latitude/longitude), then the forecast API with those coordinates.
+  - **State:** a single `status` field (`idle | loading | success | error`), as in TASK.md.
+  - **Errors:** "city not found" gets its own message; any other failure shows that the service has a problem and to try again later.
+- **Options considered:** Effect cleanup for superseded searches: `AbortController` (cancel the request) or an ignore flag (let it finish, discard the result). Criteria: what happens to the network request, how aborted requests interact with error handling and a clean console, and behavior under `StrictMode` double-invoked effects. Reading: `docs/hooks.md` → _Basic Hooks_ (`useEffect`, fetching and cleanup).
+- **Decision & justification:** `AbortController`. In the student's words: "because it actually cancels the requests and there are no duplicates."
+- **Follow-up:**
+  - On abort, in the student's words: "abort() makes fetch rejects and throw AbortError so we can catch."
+  - The whole search state is modeled as one object holding `status` and data.
+- **Concepts explained:** Open-Meteo forecast needs coordinates, so geocoding comes first. "City not found" may arrive as a successful response with no results, not as an HTTP error.
+- **TODO:**
+  - Settle what the `catch` does with an `AbortError`: keep it out of the error state and the console.
+  - Decide where the error message lives in the search state.
+  - Check the geocoding response for an unknown city.
+  - Fix the button label and the placeholder (from Feature 2).
+  - Build Feature 3.
+
+## 2026-12-15 — Feature 3: fetch, loading & error (built, reviewed)
+
+- **Did:** The student built Feature 3.
+  - **`src/api/openMeteo.ts`:** `geocodeCity` and `fetchWeather` with an `AbortSignal`. Network failures and HTTP errors are mapped to readable messages. "City not found" is detected from missing `results`. Aborts are re-thrown untouched.
+  - **`SearchState`:** a discriminated union (`idle | loading | success | error`). The error message exists only in the `error` variant, and data only in `success`.
+  - **`App`:** the effect depends on `city` and `units` with `AbortController` cleanup, and the `catch` ignores aborted requests. `handleSearch` skips identical queries and sets `loading`.
+  - **Components:** `SearchResults` switches on `status` (with `output` and `role="alert"`). `WeatherCard` shows the result.
+  - **Feature 2 leftovers:** the button now reads "Search". The Feature 2 commit is now `69865a9`, not `93ed983` as noted earlier.
+  - **Checks:** lint, format, tests and build pass.
+- **Options considered:** none new. This step implements the decisions above.
+- **Decision & justification:** The student modeled the error inside the union so a stale error can't coexist with `success` (how the TODO was resolved in code).
+- **Concepts explained:** Review findings:
+  - The identical-query guard also blocks retrying the same city after an error.
+  - `res.json() as Promise<T>` trusts unvalidated data, so a malformed response surfaces a raw `TypeError` message.
+  - `Weather` uses `temperature` while the fixed `SavedLocation.weather` shape uses `tempC`.
+  - The raw weather code is shown to the user.
+- **TODO:** The student picks which review findings to address. Commit Feature 3.
+- **Skills used:** /review
+
+## 2026-12-15 — Feature 3: plan fixes for the review findings
+
+- **Did:** The student planned the fixes; no code yet.
+- **Options considered:** Each review finding from the previous entry.
+- **Decision & justification:**
+  - **#1, retry after an error:** the guard skips only when the query is the same and `state.status !== 'error'`. Because identical strings won't re-run the effect, an attempt counter in state is bumped only when retrying the same query and is added to the effect's dependencies.
+  - **#2, unvalidated response:** response types become optional, and `fetchWeather` checks the fields and throws a readable error if they're missing.
+  - **#4, raw weather code:** a small WMO code → description lookup.
+  - **#3, `temperature` vs `tempC`:** Deferred by student to Feature 4.
+  - **#5, setting `loading` in the handler**, in the student's words: "loading is set in the handler because the user's click causes it, and the effect still drives the success/error transitions from its async callbacks."
+- **Concepts explained:** An effect re-runs only when a dependency changes by `Object.is`, so an identical retry needs a dependency that changes (the attempt counter).
+- **TODO:**
+  - Implement fixes #1, #2 and #4.
+  - Consider the same field check for geocoding results.
+  - Commit Feature 3.
+  - Settle #3 in Feature 4.
+
+## 2026-12-15 — End of session: deadline reached, self-assessment & open decisions
+
+- **Did:** The student committed Feature 3 with its fixes (`79f6413`): retry after an error, response field checks, and a WMO code lookup (`src/weatherCodes.ts`).
+  - **Deviation from the logged plan:** the effect now depends on the whole `query` object instead of `city`/`units` plus an attempt counter. Each submit creates a new object, so a retry re-runs the effect, and `handleSearch` alone skips identical successful queries. The plan was changed in code without a new logged justification.
+  - **Self-assessment against `docs/TASK.md`:** Features 1–3 done; Feature 6 partly done (search fetch only); Features 4, 5, 7 and 8 not started.
+  - **Checks:** coverage is 22% statements, 4.8% branches, 23.5% functions, 23.3% lines (only the starter smoke test). No `any`/`ts-ignore`/class/DOM/library violations found. No deployment found on this branch.
+- **Options considered:** none new.
+- **Decision & justification:** End-of-session reconciliation of the task's decision points:
+  - **`useEffect` correctness:** decided, `AbortController` (logged 2026-12-15).
+  - **`useState` vs `useReducer` for saved locations:** Unresolved (not student's call). Not reached before the deadline.
+  - **Custom-hook boundary (`useLocalStorage`):** Unresolved (not student's call). Not reached.
+  - **Error Boundary design:** Unresolved (not student's call). Not reached.
+  - **Testing strategy:** Unresolved (not student's call). Not reached; `SearchBar` tests were Deferred by student to Feature 8.
+  - **`Weather.temperature` vs `tempC` (review #3):** Deferred by student to Feature 4.
+- **Concepts explained:** How the task's points and penalties apply to the current state.
+- **TODO:**
+  - Features 4, 5, 7 and 8, and the per-item refetch part of 6.
+  - Tests to meet the coverage thresholds.
+  - Deployment, and a PR into `functional-components` with the live link.
+  - The justification for switching to the `[query]` dependency.
