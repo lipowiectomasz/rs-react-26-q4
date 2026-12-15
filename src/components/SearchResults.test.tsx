@@ -33,12 +33,12 @@ describe('SearchResults', () => {
 
   it('shows the temperature in °C for metric', () => {
     render(<SearchResults state={success('metric')} />);
-    expect(screen.getByText('12.5°C')).toBeInTheDocument();
+    expect(screen.getByText('12.5\u00B0C')).toBeInTheDocument();
   });
 
   it('shows the temperature in °F for imperial', () => {
     render(<SearchResults state={success('imperial')} />);
-    expect(screen.getByText('12.5°F')).toBeInTheDocument();
+    expect(screen.getByText('12.5\u00B0F')).toBeInTheDocument();
   });
 
   it('shows the weather description instead of the raw code', () => {
