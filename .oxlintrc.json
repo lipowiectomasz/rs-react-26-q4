@@ -14,7 +14,8 @@
     "typescript/no-explicit-any": "error",
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
-    "react/react-in-jsx-scope": "off"
+    "react/react-in-jsx-scope": "off",
+    "typescript/ban-ts-comment": "error"
   },
   "ignorePatterns": [
     "dist",
@@ -25,5 +26,11 @@
     ".claude",
     ".codex",
     ".cursor"
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": { "max-lines-per-function": "off" }
+    }
   ]
 }

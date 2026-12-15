@@ -1,20 +1,52 @@
-/**
- * Placeholder starting point.
- *
- * This is a coaching starter, not a finished app. Do NOT ask the AI to fill in
- * the whole Weather Dashboard here — read TASK.md, plan the approach with your
- * assistant, and build it in small, understood steps. Replace this component as
- * you go, and record each decision in CHANGELOG.md.
- */
+import { useState } from 'react';
+import { SearchBar } from './components/SearchBar.tsx';
+import { SearchResults } from './components/SearchResults.tsx';
+import { SavedLocations } from './components/SavedLocations.tsx';
+import { useWeatherSearch } from './hooks/useWeatherSearch.ts';
+import { isSaved, toSavedWeather } from './state/savedLocations.ts';
+import { useSavedLocations } from './hooks/useSavedLocations.ts';
+import { SectionBoundary } from './components/ErrorBoundary.tsx';
+import { CrashTest } from './components/CrashTest.tsx';
+
 export function App() {
+  const { state, search } = useWeatherSearch();
+  const { saved, dispatch } = useSavedLocations();
+  const [crash, setCrash] = useState(false);
+
+  function handleSave() {
+    if (state.status !== 'success') return;
+    dispatch({
+      type: 'add',
+      id: crypto.randomUUID(),
+      location: state.location,
+      units: state.units,
+      weather: toSavedWeather(state.weather),
+    });
+  }
+
+  const alreadySaved = state.status === 'success' && isSaved(saved, state.location, state.units);
+
   return (
     <main>
-      <h1>Weather Dashboard — start here</h1>
-      <p>
-        Open <code>TASK.md</code> for the requirements, then work through them with your AI
-        assistant as a coach (see <code>CLAUDE.md</code>). Log every decision in{' '}
-        <code>CHANGELOG.md</code>.
-      </p>
+      <h1>Weather Dashboard</h1>
+      <section>
+        <SearchBar onSearch={search} />
+      </section>
+      <section>
+        <SectionBoundary onReset={() => setCrash(false)}>
+          <CrashTest crash={crash} />
+          <SearchResults state={state} isSaved={alreadySaved} onSave={handleSave} />
+        </SectionBoundary>
+        <button type="button" onClick={() => setCrash(true)}>
+          Throw test error
+        </button>
+      </section>
+      <section>
+        <h2>Saved locations</h2>
+        <SectionBoundary>
+          <SavedLocations items={saved} dispatch={dispatch} />
+        </SectionBoundary>
+      </section>
     </main>
   );
 }
