@@ -141,4 +141,29 @@
   - **Formatting:** fixed; format now passes. The student added a code `0` edge-case test (3 tests pass).
   - **Coach's hint corrected by the student.** The review suggested a code `0` test would catch a `??` → `||` swap; that was wrong. In the student's words: "The ??/|| checks the looked-up value WMO[0], which is the non-empty string 'Clear sky', not the code 0 itself. || would only differ from ?? if a description were an empty string, and none is."
   - **Import style:** explicit `vitest` imports were kept.
+  - Committed as `919978e`.
+- **`openMeteo` test plan (11 cases), drafted by the student:**
+  - **`getJson`:** fetch rejects, request aborted, response not ok.
+  - **`geocodeCity`:** valid result, `results` missing, `results` empty, lat/long not numbers, missing name.
+  - **`fetchWeather`:** metric, imperial, missing `current`.
+  - The student's reasoning on HTTP errors: a single `!res.ok` case suffices, with no case per status code.
+  - Gaps raised in review:
+    - Each side of the `||` in the coordinate check and the forecast field check.
+    - `current` present but with a field missing.
+    - How to assert the units (the request URL) and `fetchedAt`.
+    - How to make the abort test take the `signal.aborted` path.
+- **Plan refined by the student:**
+  - Separate cases for each side of both `||` checks.
+  - Units asserted from the URL the spy recorded.
+  - The abort test uses a pre-aborted signal and expects the original error unchanged.
+  - `fetchedAt` stubbed with `vi.spyOn(Date, 'now')`. In the student's words: "That proves the value comes from Date.now(), while expect.any(Number) would only prove it's a number."
+- **Built:** `src/api/openMeteo.test.ts` with 13 tests, all passing; `openMeteo.ts` is 100% covered. Lint and format are clean. Overall coverage is now 60.3% statements, 52.4% branches, 47.1% functions, 61.7% lines (was 22% / 4.8% / 23.5% / 23.3%).
+- **Review findings:**
+  - No test checks that the `signal` is actually passed to `fetch`, so dropping `{ signal }` would break cancellation with every test still green.
+  - Invalid JSON (`res.json()` throwing) is not handled in the code, so a raw `SyntaxError` message would reach the user.
+- **Decisions on the findings:**
+  1. **Invalid JSON (#2, first):** shows `BAD_DATA`. Caught in `getJson` around `res.json()`; if the signal was aborted, the original error is rethrown.
+  2. **Signal check (#1):** add a `toHaveBeenCalledWith` assertion that the signal reaches `fetch`.
+  3. **`cause` (#3):** not asserted. In the student's words: "cause is only for debug."
+- **Built:** `getJson` now does `await res.json()` inside `try`/`catch`. Invalid JSON throws `BAD_DATA`; if the signal was aborted, the original error is rethrown. New tests cover invalid JSON and a `toHaveBeenCalledWith(…, expect.objectContaining({ signal }))` check, 15 tests in total, all passing. Lint and format are clean. `openMeteo.ts` is at 96.9% statements and 95% branches: the abort-during-JSON rethrow (line 29) is untested.
 - **Skills used:** /review
