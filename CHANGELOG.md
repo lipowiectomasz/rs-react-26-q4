@@ -192,4 +192,31 @@
   - `toHaveBeenCalledTimes` is used inconsistently across the tests.
 - **Decision on `max-lines-per-function`:** Options were to restructure the tests into nested `describe` blocks, or to add a config override for test files. The student chose an `.oxlintrc.json` override that turns the rule off for `*.test.ts`/`*.test.tsx`. In the student's words: "Describe is just a group of short tests, so its length isn't a real problem, and every future test file would hit the same false alarm."
 - **Fixes:** The student reports findings #2 (`toHaveValue`) and #3 (consistent call-count checks) solved. The two `require-unicode-regexp` warnings were then fixed; `pnpm lint` reports no warnings.
+- **Committed:** `4a80b5a`, a single commit with the `SearchBar` tests, the lint override and the regex fixes.
+- **`SearchResults`/`WeatherCard` test plan, drafted by the student:**
+  - **Approach:** render `SearchResults` directly with hand-built `state` objects. In the student's words: "it only turns a state into what's on screen, so I can test each state without any network. The full flow with a mocked fetch belongs in an App test."
+  - **Seven cases:**
+    1. Idle text, found with `getByText`.
+    2. Loading, found with `getByRole('status')`.
+    3. Error, found with `getByRole('alert')` + `toHaveTextContent`.
+    4. Success heading with the city name.
+    5. °C for metric.
+    6. °F for imperial.
+    7. The weather description instead of the raw code.
+- **Built:** `src/components/SearchResults.test.tsx` covers all 7 cases, with temperatures matched as the whole text (`'12.5°C'`).
+  - 35 tests pass. Lint and format are clean.
+  - `SearchResults.tsx` and `WeatherCard.tsx` are fully covered.
+  - Overall coverage: 79.2% statements (0.8 short of 80%), 75% branches, 70.6% functions, 81.0% lines. Only `App.tsx` remains uncovered.
+  - Review finding: `queryByText('3')` matches only an element whose entire text is "3", so it would not catch a regression to text like "Weather code: 3". The `getByText('Overcast')` assertion already guards the behavior.
+  - The student decided to remove line 47. In the student's words: "getByText('Overcast') already catches a regression to the raw code, so the extra check adds nothing."
+- **`App` test plan, drafted by the student:**
+  - **Mocking:** `vi.spyOn(globalThis, 'fetch')` with two `mockResolvedValueOnce` calls (geocoding, then forecast).
+  - **Six cases:**
+    1. Loading shown on submit while `fetch` never resolves (`getByRole`, because loading is set synchronously).
+    2. Success: heading, temperature, description.
+    3. City not found → alert.
+    4. Network error → alert.
+    5. Retry of the same query after an error succeeds.
+    6. Repeating a successful search is skipped (`fetch` called twice in total).
+  - **`findBy`** is used in cases 2–5. In the student's words: "the result or error only appears after the mocked promises resolve."
 - **Skills used:** /review
