@@ -23,7 +23,12 @@ async function getJson<T>(url: string, signal: AbortSignal): Promise<T> {
   if (!res.ok) {
     throw new Error('The weather service is having problems. Try again later.');
   }
-  return res.json() as Promise<T>;
+  try {
+    return (await res.json()) as T;
+  } catch (err) {
+    if (signal.aborted) throw err;
+    throw new TypeError(BAD_DATA, { cause: err });
+  }
 }
 
 export async function geocodeCity(city: string, signal: AbortSignal): Promise<GeoLocation> {
