@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App.tsx';
 
@@ -23,6 +23,7 @@ function renderApp() {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  localStorage.clear();
 });
 
 describe('App search flow', () => {
@@ -150,5 +151,18 @@ describe('App search flow', () => {
     await user.click(await screen.findByRole('button', { name: 'Save' }));
     await user.click(screen.getByRole('button', { name: 'Remove Paris (metric)' }));
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('keeps saved locations after a reload', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(geo))
+      .mockResolvedValueOnce(jsonResponse(forecast));
+    const { user, search } = renderApp();
+    await search('Paris');
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    cleanup();
+    render(<App />);
+    const list = screen.getByRole('list', { name: 'Saved locations' });
+    expect(within(list).getByRole('heading', { name: 'Paris (metric)' })).toBeInTheDocument();
   });
 });

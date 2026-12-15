@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { savedLocationsReducer as reducer } from './savedLocations.ts';
+import { parseSavedLocations, savedLocationsReducer as reducer } from './savedLocations.ts';
 import type { SavedLocation } from '../types.ts';
 
 const paris = { name: 'Paris', latitude: 48.85, longitude: 2.35 };
@@ -88,6 +88,37 @@ describe('savedLocationsReducer', () => {
     it('leaves the state unchanged when the item was already removed', () => {
       const state = [berlinItem];
       expect(reducer(state, { type: 'refetchSuccess', id: 'a', weather: newWeather })).toBe(state);
+    });
+  });
+
+  describe('parseSavedLocations', () => {
+    it('returns null when the data is not a list', () => {
+      expect(parseSavedLocations({ a: 1 })).toBeNull();
+      expect(parseSavedLocations('text')).toBeNull();
+    });
+
+    it('keeps valid items and skips invalid ones', () => {
+      const raw = [parisItem, { id: 'x', name: 'Broken' }, berlinItem];
+      expect(parseSavedLocations(raw)).toEqual([parisItem, berlinItem]);
+    });
+
+    it('accepts an item without cached weather', () => {
+      const { weather: _weather, ...noWeather } = parisItem;
+      expect(parseSavedLocations([noWeather])).toEqual([noWeather]);
+    });
+
+    it('rejects unknown units, an unknown status and broken weather', () => {
+      const raw = [
+        { ...parisItem, units: 'kelvin' },
+        { ...parisItem, status: 'done' },
+        { ...parisItem, weather: { tempC: 'hot', code: 3, fetchedAt: 1 } },
+      ];
+      expect(parseSavedLocations(raw)).toEqual([]);
+    });
+
+    it('keeps only the first item when two share an id', () => {
+      const duplicate = { ...berlinItem, id: parisItem.id };
+      expect(parseSavedLocations([parisItem, duplicate])).toEqual([parisItem]);
     });
   });
 });

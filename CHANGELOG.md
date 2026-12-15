@@ -318,4 +318,61 @@
   - The reason for including units in the labels (two Paris rows) has no test.
   - Save after Remove is not tested.
   - The `handleSave` guard (`App.tsx:13`) is unreachable and uncovered, like the other defensive fallbacks.
+- **Decisions on the findings:**
+  - **Two Paris rows:** test added. It refetches only the imperial row and checks that only that row is disabled and only one Fahrenheit request goes out.
+  - **Save after Remove:** test added (Save is enabled again).
+  - **`handleSave` guard:** left uncovered on purpose. In the student's words: "the guard only exists so TypeScript narrows the state, and the Save button is never shown outside success."
+- **Committed:** `658e708` (feature) and `0938930` (the two extra tests, which reuse the same message). 61 tests pass. Not yet pushed; the remote is at `0dadc9e`.
 - **Skills used:** /review
+
+## 2026-12-15 — Feature 5: persistence with `useLocalStorage` — planning (after the deadline)
+
+- **Did:** Planning only. The student listed the risks of reading the list back from storage:
+  - invalid JSON (`JSON.parse` throws),
+  - valid JSON of the wrong shape (old version or another app),
+  - localStorage unavailable, or throwing (private mode, quota when writing),
+  - very old cached weather (`fetchedAt`),
+  - items coming back as `error` with an old message, or as `loading` (already decided: resume).
+
+  In the student's words: "In all these cases the app should not crash. It should fall back to an empty list, or skip the invalid items."
+
+- **Options considered:**
+  - **A.** A `useState`-like `useLocalStorage` with the reducer applied through `setValue`.
+  - **B.** Keep `useReducer`, with the hook only reading the initial value and writing in an effect.
+  - **C.** A reducer-aware `useLocalStorageReducer`.
+
+  **Criteria:** `dispatch` identity (the item effect depends on it), reusability, write timing (effect vs setter, `StrictMode`), where validation lives, and testability with `renderHook`. **Reading:** `docs/hooks.md` → _Custom Hooks_ and _Advanced Hooks_ (`useReducer`, lazy initialization).
+
+- **Decision & justification:** **A.** `useLocalStorage(key, initial, validate)` returns `[value, setValue]`. `App` builds `dispatch = useCallback(action => setValue(prev => savedLocationsReducer(prev, action)), [setValue])`.
+  - **Stable `dispatch`:** in the student's words, "dispatch stays stable, because the hook's setValue is memoized and useCallback only depends on it, so a running refetch is not aborted by re-renders."
+  - **Reusable:** "The hook knows nothing about the reducer, so I could reuse it for the last chosen units without changes."
+  - **Write timing:** writes happen in an effect when the value changes. "In StrictMode the effect may run twice, but writing the same value twice is harmless."
+  - **Validation:** the caller passes `validate`, "because a generic hook can't know what a SavedLocation looks like." Invalid JSON or a non-array falls back to the empty list. Invalid items are skipped individually, "so one bad item doesn't wipe the whole list."
+  - **Tests (`renderHook`):** read a stored value, fall back on invalid JSON, write after `setValue`, and don't crash when `getItem`/`setItem` throw (`vi.spyOn(Storage.prototype, …)`).
+- **TODO:**
+  - Settle where the "is it an array / skip items" logic lives, given that the hook is meant to be generic.
+  - Check that `setValue` really is stable.
+  - Decide whether reading uses a lazy initializer.
+  - Push Feature 4.
+- **Built:**
+  - **`useLocalStorage(key, initial, parse)`:**
+    - It reads once through a lazy `useState` initializer and writes in an effect on `[key, value]`.
+    - It returns React's own setter, with a test proving it stays the same object between renders.
+    - It falls back to `initial` on missing data, invalid JSON, or a rejected parse, and when `getItem`/`setItem` throw.
+    - It has no array knowledge: `parse` returns `T | null`.
+  - **`parseSavedLocations`** (in `savedLocations.ts`) does the array check and filters out invalid items with `isSavedLocation`/`isSavedWeather` type guards.
+  - **`App`** builds `dispatch` with `useCallback` over `setSaved`.
+  - **Tests:** 8 `renderHook` tests. 69 tests pass; build, lint and format are clean.
+- **Review findings:**
+  - `parseSavedLocations` and its guards have no tests yet (`savedLocations.ts` lines 89–117 uncovered; that file's branch coverage is 43%).
+  - No `App`-level test shows the list surviving a remount.
+  - `writeStorage` returns `false` in one path and nothing in the other.
+  - Duplicate ids in stored data are not filtered (React key collision).
+  - Feature 4 is still not pushed.
+- **Decisions on the findings:**
+  1. **Validator tests** added: not an array, invalid items dropped while valid ones are kept, wrong units, wrong status, broken weather, missing weather (allowed).
+  2. **Remount test** added to `App`: save Paris, `cleanup()`, render again, and Paris is still listed. In the student's words: "localStorage.clear() in afterEach is enough, because every test then starts with empty storage, and the reload test only reads what it wrote itself."
+  3. **Duplicate ids** are handled: `parseSavedLocations` keeps the first item per id, with its own test. In the student's words: "so React never gets duplicate keys and updateItem can't change two items."
+  4. **`writeStorage`** returns `true`/`false` in both paths.
+- **Verified:** the student checked in the browser that the list survives a reload. Build, lint and format are clean; 75 tests pass. Coverage: 96.9% statements, 94.5% branches, 100% functions, 96.9% lines. The only uncovered lines in `savedLocations.ts` are the `never` default (intentional).
+- **TODO:** Commit and push Features 4–5.

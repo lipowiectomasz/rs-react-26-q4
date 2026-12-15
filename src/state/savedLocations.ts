@@ -1,4 +1,4 @@
-import type { GeoLocation, SavedLocation, SavedWeather, Units, Weather } from '../types.ts';
+import type { GeoLocation, SavedLocation, SavedWeather, Status, Units, Weather } from '../types.ts';
 
 export type SavedLocationsAction =
   | { type: 'add'; id: string; location: GeoLocation; units: Units; weather: SavedWeather }
@@ -81,4 +81,43 @@ export function isSaved(state: SavedLocation[], location: GeoLocation, units: Un
 
 export function toSavedWeather(weather: Weather): SavedWeather {
   return { tempC: weather.temperature, code: weather.code, fetchedAt: weather.fetchedAt };
+}
+
+const STATUSES: Status[] = ['idle', 'loading', 'success', 'error'];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isSavedWeather(value: unknown): value is SavedWeather {
+  return (
+    isRecord(value) &&
+    typeof value.tempC === 'number' &&
+    typeof value.code === 'number' &&
+    typeof value.fetchedAt === 'number'
+  );
+}
+
+function isSavedLocation(value: unknown): value is SavedLocation {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.latitude === 'number' &&
+    typeof value.longitude === 'number' &&
+    (value.units === 'metric' || value.units === 'imperial') &&
+    STATUSES.some((status) => status === value.status) &&
+    (value.weather === undefined || isSavedWeather(value.weather)) &&
+    (value.error === undefined || typeof value.error === 'string')
+  );
+}
+
+export function parseSavedLocations(raw: unknown): SavedLocation[] | null {
+  if (!Array.isArray(raw)) return null;
+  const seen = new Set<string>();
+  return raw.filter((item) => {
+    if (!isSavedLocation(item) || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
 }
