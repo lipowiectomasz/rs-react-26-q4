@@ -376,3 +376,45 @@
   4. **`writeStorage`** returns `true`/`false` in both paths.
 - **Verified:** the student checked in the browser that the list survives a reload. Build, lint and format are clean; 75 tests pass. Coverage: 96.9% statements, 94.5% branches, 100% functions, 96.9% lines. The only uncovered lines in `savedLocations.ts` are the `never` default (intentional).
 - **TODO:** Commit and push Features 4–5.
+
+## 2026-12-15 — Feature 7: Error Boundary — design (after the deadline)
+
+- **Did:** Design only; no code yet.
+- **Options considered:**
+  - **Placement:** around the whole app, around each area, or both.
+  - **Fallback and recovery:** a retry that resets the boundary, a page reload, or a reset of the area.
+  - **Logging vs what the user sees.**
+  - **How the test button throws during rendering.**
+  - **Reading:** `docs/README.md` → React, _Catching rendering errors with an Error Boundary_.
+- **Decision & justification:**
+  - **Placement:** an outer boundary around the whole app as a last resort, plus one each around the search results and the saved list. In the student's words: "If the saved list crashes, the search still works, and the other way round."
+  - **Fallback:** "Something went wrong in this section" with a Try again button that resets the boundary's error state, with no page reload. The outer fallback offers a page reload, "because there is nothing left around it to keep working."
+  - **Logging:** `componentDidCatch` logs the error and the component stack with `console.error`. The user only sees the friendly message, never the error text or stack.
+  - **Test button:** "Throw test error" inside the results boundary. It sets a flag, and a child throws during render while the flag is on. In the student's words: "a boundary only catches errors thrown while React renders its children. An error inside a click handler happens later, outside rendering, so React can't connect it to a boundary."
+- **Concepts explained:** The Error Boundary is the one allowed class component, because hooks can't catch render errors.
+- **TODO:**
+  - Decide where the test flag lives relative to the boundary, so that Try again doesn't throw again.
+  - Decide between one reusable boundary class and separate classes.
+  - Handle expected `console.error` output in tests.
+- **Built:**
+  - **Boundary:** one reusable `ErrorBoundary` class takes a `fallback` component that receives `reset`, plus an optional `onReset`. `getDerivedStateFromError` sets `hasError`, and `componentDidCatch` logs the error and the component stack.
+  - **Fallbacks:** `SectionFallback` ("Try again") and `AppFallback` ("Reload page"), plus a `SectionBoundary` wrapper (all in `Fallbacks.tsx`).
+  - **Placement:** the outer boundary is in `main.tsx`; section boundaries wrap the results and the saved list.
+  - **Test flag:** it lives in `App`, above the boundary, and `onReset` clears it, so Try again doesn't throw again. The "Throw test error" button sits outside the boundary.
+  - **`useSavedLocations` hook:** extracted from `App` (storage, reducer, `dispatch`).
+  - **Tests:** 5 `ErrorBoundary` tests, with `console.error` silenced by a spy that also checks the log. The `App` test shows the saved list and the search input still working while results show the fallback, and Try again recovering.
+  - **Checks:** 81 tests pass. Build, lint, format and the harness check are clean. Coverage: 96.7% statements, 94.7% branches, 98.5% functions, 96.7% lines.
+- **Review findings:**
+  - Features 4–5 are still not pushed (the remote is at `0dadc9e`).
+  - The saved-list boundary has no `onReset` and no test. A crash caused by the list's own data would throw again on Try again.
+  - The logging test checks the error but not the component stack.
+  - The Reload button click is untested (`Fallbacks.tsx:19`).
+  - `Fallbacks.tsx` also holds `SectionBoundary`.
+  - The `useSavedLocations` extraction has no logged reason yet.
+- **Decisions on the findings:**
+  - **`useSavedLocations` (custom-hook boundary):** in the student's words, "it is one piece of logic with one job, keeping the list in storage and giving a stable dispatch. App only needs the list and dispatch, not how they are stored. It also brought App back under 50 lines."
+  - **Saved-list boundary reset:** accepted as is. In the student's words: "The stored data is validated by parseSavedLocations before it ever reaches the list, so a crash there is very unlikely… Reloading from storage on reset would not help, because it would load the same data." The search-keeps-working direction is not tested at `App` level ("no realistic way to make the saved list crash in an App test without mocking a component"); the student relies on the `ErrorBoundary` unit tests.
+  - **Component stack:** the log test now also asserts the third argument (`expect.any(String)`).
+  - **Reload click:** left untested on purpose. In the student's words: "jsdom can't reload a page."
+  - **File organisation:** `SectionBoundary` moved into `ErrorBoundary.tsx`.
+- **Status:** build and lint are clean; 81 tests pass. **Still not pushed:** the remote is at `0dadc9e`, and Features 4–5 (`658e708`, `0938930`, `b2384bf`) and Feature 7 (uncommitted) exist only locally.

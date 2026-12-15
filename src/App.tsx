@@ -1,29 +1,17 @@
-import { useCallback } from 'react';
+import { useState } from 'react';
 import { SearchBar } from './components/SearchBar.tsx';
 import { SearchResults } from './components/SearchResults.tsx';
 import { SavedLocations } from './components/SavedLocations.tsx';
 import { useWeatherSearch } from './hooks/useWeatherSearch.ts';
-import { useLocalStorage } from './hooks/useLocalStorage.ts';
-import {
-  isSaved,
-  parseSavedLocations,
-  savedLocationsReducer,
-  toSavedWeather,
-  type SavedLocationsAction,
-} from './state/savedLocations.ts';
-import type { SavedLocation } from './types.ts';
+import { isSaved, toSavedWeather } from './state/savedLocations.ts';
+import { useSavedLocations } from './hooks/useSavedLocations.ts';
+import { SectionBoundary } from './components/ErrorBoundary.tsx';
+import { CrashTest } from './components/CrashTest.tsx';
 
 export function App() {
   const { state, search } = useWeatherSearch();
-  const [saved, setSaved] = useLocalStorage<SavedLocation[]>(
-    'weather-dashboard:saved',
-    [],
-    parseSavedLocations,
-  );
-  const dispatch = useCallback(
-    (action: SavedLocationsAction) => setSaved((prev) => savedLocationsReducer(prev, action)),
-    [setSaved],
-  );
+  const { saved, dispatch } = useSavedLocations();
+  const [crash, setCrash] = useState(false);
 
   function handleSave() {
     if (state.status !== 'success') return;
@@ -45,11 +33,19 @@ export function App() {
         <SearchBar onSearch={search} />
       </section>
       <section>
-        <SearchResults state={state} isSaved={alreadySaved} onSave={handleSave} />
+        <SectionBoundary onReset={() => setCrash(false)}>
+          <CrashTest crash={crash} />
+          <SearchResults state={state} isSaved={alreadySaved} onSave={handleSave} />
+        </SectionBoundary>
+        <button type="button" onClick={() => setCrash(true)}>
+          Throw test error
+        </button>
       </section>
       <section>
         <h2>Saved locations</h2>
-        <SavedLocations items={saved} dispatch={dispatch} />
+        <SectionBoundary>
+          <SavedLocations items={saved} dispatch={dispatch} />
+        </SectionBoundary>
       </section>
     </main>
   );

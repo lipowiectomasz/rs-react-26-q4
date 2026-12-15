@@ -165,4 +165,16 @@ describe('App search flow', () => {
     const list = screen.getByRole('list', { name: 'Saved locations' });
     expect(within(list).getByRole('heading', { name: 'Paris (metric)' })).toBeInTheDocument();
   });
+
+  it('keeps the saved list working while the results area shows the fallback', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user } = renderApp();
+    await user.click(screen.getByRole('button', { name: 'Throw test error' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong in this section.');
+    expect(screen.getByText('No saved locations yet.')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /city/iu })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText(/search for a city/iu)).toBeInTheDocument();
+  });
 });
