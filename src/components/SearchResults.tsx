@@ -15,5 +15,9 @@ export function SearchResults({ state }: SearchResultsProps) {
       return <p role="alert">{state.error}</p>;
     case 'success':
       return <WeatherCard location={state.location} weather={state.weather} units={state.units} />;
+    default: {
+      const unhandled: never = state;
+      return unhandled;
+    }
   }
 }

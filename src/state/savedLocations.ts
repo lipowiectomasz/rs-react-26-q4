@@ -1,0 +1,77 @@
+import type { GeoLocation, SavedLocation, SavedWeather, Units } from '../types.ts';
+
+export type SavedLocationsAction =
+  | { type: 'add'; id: string; location: GeoLocation; units: Units; weather: SavedWeather }
+  | { type: 'remove'; id: string }
+  | { type: 'refetchStart'; id: string }
+  | { type: 'refetchSuccess'; id: string; weather: SavedWeather }
+  | { type: 'refetchError'; id: string; error: string };
+
+function updateItem(
+  state: SavedLocation[],
+  id: string,
+  update: (item: SavedLocation) => SavedLocation,
+): SavedLocation[] {
+  if (!state.some((item) => item.id === id)) return state;
+  return state.map((item) => (item.id === id ? update(item) : item));
+}
+
+type AddAction = Extract<SavedLocationsAction, { type: 'add' }>;
+
+function addItem(state: SavedLocation[], action: AddAction): SavedLocation[] {
+  const { location, units } = action;
+  const duplicate = state.some(
+    (item) =>
+      item.latitude === location.latitude &&
+      item.longitude === location.longitude &&
+      item.units === units,
+  );
+  if (duplicate) return state;
+  return [
+    ...state,
+    {
+      id: action.id,
+      name: location.name,
+      latitude: location.latitude,
+      longitude: location.longitude,
+      units,
+      weather: action.weather,
+      status: 'success',
+    },
+  ];
+}
+
+export function savedLocationsReducer(
+  state: SavedLocation[],
+  action: SavedLocationsAction,
+): SavedLocation[] {
+  switch (action.type) {
+    case 'add': {
+      return addItem(state, action);
+    }
+    case 'remove':
+      if (!state.some((item) => item.id === action.id)) return state;
+      return state.filter((item) => item.id !== action.id);
+    case 'refetchStart':
+      return updateItem(state, action.id, ({ error: _error, ...rest }) => ({
+        ...rest,
+        status: 'loading',
+      }));
+    case 'refetchSuccess':
+      return updateItem(state, action.id, ({ error: _error, ...rest }) => ({
+        ...rest,
+        status: 'success',
+        weather: action.weather,
+      }));
+    case 'refetchError':
+      return updateItem(state, action.id, (item) => ({
+        ...item,
+        status: 'error',
+        error: action.error,
+      }));
+    default: {
+      const unhandled: never = action;
+      return unhandled;
+    }
+  }
+}

@@ -231,4 +231,58 @@
   2. **Abort test setup:** the repetition stays. In the student's words: "the helper is built for one search, so making it more general would only complicate the other tests."
   3. **Degree sign:** the Unicode escape (backslash-u-00B0) in both files. In the student's words: "so the tests don't depend on typing a special character."
   4. **`'Something went wrong.'` fallback:** left untested on purpose. In the student's words: "The API module always throws an Error, so it is only a safety net for TypeScript narrowing."
+- **Committed:**
+  - `7a05eb8`: the `SearchResults` test now asserts "Overcast".
+  - `c716dbc`: the degree-sign escape, with the same message as `7a05eb8`.
+  - `f78e3c2`: the `App` tests.
+  - Not yet pushed; the remote is at `0dadc9e`.
+- **Skills used:** /review
+
+## 2026-12-15 — Feature 4: saved locations — choosing the state tool (after the deadline)
+
+- **Did:** Started Feature 4; no code yet.
+- **Options considered:** `useState` vs `useReducer` for the saved-locations collection plus its per-item `idle → loading → success/error` lifecycle. The `SavedLocation` shape is fixed by TASK.md.
+  - **Criteria:**
+    - How add / remove / refetch stay consistent as the collection changes.
+    - How each item's lifecycle is expressed.
+    - How the update logic can be unit-tested in isolation (Feature 8).
+  - **Reading:** `docs/hooks.md` → _Basic Hooks_ (`useState`) and _Advanced Hooks_ (`useReducer`).
+- **Decision & justification:**
+  - **`useReducer`.** In the student's words: "The list changes in several different ways (add, remove, and refetch start, success and failure for one item), and a reducer keeps all of that logic in one pure function. I can test it without rendering anything by calling the reducer with a state and an action and checking the result. If a refetch finishes for an item that was already removed, the reducer just doesn't find that id and returns the state unchanged."
+  - **`tempC` (deferred from Feature 3):** it holds the temperature in the location's own units (°F for imperial), because the fetch uses the selected units. When saving, `temperature` is mapped to `tempC`, and the card picks the symbol from the location's `units`. The name comes from the fixed TASK.md shape.
+- **Concepts explained:** A reducer is a pure function `(state, action) → newState`, so its logic is testable by calling it directly.
+- **Plan, drafted by the student:**
+  - **Actions:**
+    - `add`: id, location, units and weather (with `temperature` mapped to `tempC`); the item starts as `success`.
+    - `remove`: id.
+    - `refetchStart`: id; sets `loading` and clears the error.
+    - `refetchSuccess`: id and weather.
+    - `refetchError`: id and message; keeps the cached weather.
+  - **Ids:** created in the click handler with `crypto.randomUUID()` and passed in the action. `fetchedAt` arrives with the weather. In the student's words: "the reducer must stay pure… so the reducer only copies values."
+  - **Duplicates:** the same latitude, longitude and units are rejected (state unchanged); the same city with different units is allowed. In the student's words: "because they show different values."
+  - **Where the list lives:** `useReducer` in `App`, because `App` holds the current result. `SavedLocations` displays the list with `onRemove`/`onRefetch` callbacks. Persisted via `useLocalStorage` in Feature 5.
+  - **Refetch (Feature 6):** each item is rendered by a `SavedLocationItem` with its own effect.
+    - Clicking Refetch dispatches `refetchStart`.
+    - The effect runs when the item's status is `loading`, using its own `AbortController`, and dispatches success or error.
+    - When an item is removed, it unmounts, the cleanup aborts the request, and the abort is ignored.
+    - A late action for a missing id leaves the state unchanged.
+- **Follow-up decisions:**
+  - **Effect dependencies:** `dispatch` is passed straight to `SavedLocationItem`, not callbacks created in `App`. The effect depends on id, status, latitude, longitude, units and `dispatch`. In the student's words: "React guarantees dispatch keeps the same identity between renders… Typing in the search box re-renders App, but none of these values change, so a running request is not aborted."
+  - **Persisted `loading` after a reload:** it resumes, because on mount the effect sees `loading` and refetches. In the student's words: "That matches what the user was waiting for, and it needs no extra code in the reducer or the hook."
+- **Concepts explained:** `dispatch` keeps the same identity across renders. A callback created inline gets a new identity on every render and would restart effects that depend on it.
+- **TODO:** Build the reducer and its tests first, then `/review`.
+- **Built:**
+  - `src/state/savedLocations.ts`: the action union; `updateItem`/`addItem` helpers; the duplicate check on lat/long/units; unknown ids return the same state reference; the error key is removed on `refetchStart`/`refetchSuccess`; a `never` exhaustiveness check in `default`.
+  - `src/state/savedLocations.test.ts`: 9 tests covering add, duplicate, different units, remove, unknown id, refetch start/success/error, and an action for a removed item.
+  - `src/types.ts`: `Status`, `SavedWeather`, `SavedLocation`.
+  - 50 tests pass. Lint and format are clean.
+- **Review findings:**
+  - **`pnpm build` fails with 7 type errors.** `SavedWeather` declares `temperature`, while the tests (and the fixed TASK.md shape) use `tempC`. Vitest strips types without checking them, so the tests pass anyway. The pre-commit and pre-push hooks don't type-check; CI (`pnpm build`) would fail.
+  - The `default`/`never` branch (lines 73–74) is uncovered, which is expected for unreachable code.
+- **Decisions on the findings:**
+  - **Type fix:** fix `types.ts`, not the tests. In the student's words: "SavedLocation's shape is fixed in TASK.md with tempC, and my tests and my logged decision already follow it, so the type was the only thing that was wrong."
+  - **Routine:** run `pnpm build` before each commit. In the student's words: "because Vitest strips types without checking them and only tsc catches type errors."
+- **Coach's premise corrected by the student:** the review implied that `SearchResults` already gets an exhaustiveness guarantee. It doesn't. In the student's words: "SearchResults has no explicit return type and noImplicitReturns is off, so a missing case would compile and render nothing." The student offered to add the `never` default there.
+- **Exhaustiveness in `SearchResults`:** options were a `never` default, an explicit return type, or `noImplicitReturns` in tsconfig. The student chose the `never` default. In the student's words: "It matches the pattern I already use in the reducer, so both switches over a union work the same way, and it doesn't touch the rest of the project like noImplicitReturns could."
+- **Type-check in a hook:** options were running `pnpm build` manually or adding it to a Husky hook. The student keeps it manual for now. In the student's words: "Adding it to the hook is safer but slower, and I can add it later if I forget."
 - **Skills used:** /review
