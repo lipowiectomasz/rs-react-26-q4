@@ -219,4 +219,16 @@
     5. Retry of the same query after an error succeeds.
     6. Repeating a successful search is skipped (`fetch` called twice in total).
   - **`findBy`** is used in cases 2–5. In the student's words: "the result or error only appears after the mocked promises resolve."
+- **Committed:** `dc297a3` (`SearchResults`/`WeatherCard` tests). **Review finding:** the committed test removed the `getByText('Overcast')` assertion and kept `queryByText('3')`. That is the opposite of the logged decision, and the test now proves almost nothing.
+- **Built:** `src/App.test.tsx` replaces the starter smoke test.
+  - It covers all 6 planned cases, plus a 7th: a superseded search is aborted (the mock `fetch` rejects on its signal's `abort`), Berlin is shown, and no alert appears.
+  - The repeated-search case waits for the first result, then asserts 2 `fetch` calls, no loading status, and the heading still shown.
+  - 41 tests pass. Lint and format are clean.
+  - **Coverage: 100% statements, 97.7% branches, 100% functions, 100% lines. All thresholds met.** The only uncovered branch is the non-`Error` fallback in `App.tsx:26`.
+  - Review nits: the abort test repeats the render/user setup instead of using `renderApp`; the degree sign is written as a Unicode escape (backslash-u-00B0) in `App.test.tsx` and as a literal ° in `SearchResults.test.tsx`.
+- **Decisions on the findings:**
+  1. **Wrong line removed:** the test will check that "Overcast" is shown, which is what its name says. To be committed as a test-only fix with the `test:` prefix.
+  2. **Abort test setup:** the repetition stays. In the student's words: "the helper is built for one search, so making it more general would only complicate the other tests."
+  3. **Degree sign:** the Unicode escape (backslash-u-00B0) in both files. In the student's words: "so the tests don't depend on typing a special character."
+  4. **`'Something went wrong.'` fallback:** left untested on purpose. In the student's words: "The API module always throws an Error, so it is only a safety net for TypeScript narrowing."
 - **Skills used:** /review
