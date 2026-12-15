@@ -98,4 +98,20 @@ describe('SavedLocations', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.getByText('No saved locations yet.')).toBeInTheDocument();
   });
+
+  it('refetches only the row with the matching units', async () => {
+    const parisImperial: SavedLocation = {
+      ...paris,
+      id: 'b',
+      units: 'imperial',
+      weather: { tempC: 54.5, code: 3, fetchedAt: 1000 },
+    };
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => {}));
+    const { user } = renderList([paris, parisImperial]);
+    await user.click(screen.getByRole('button', { name: 'Refetch Paris (imperial)' }));
+    expect(screen.getByRole('button', { name: 'Refetch Paris (imperial)' })).toBeDisabled();
+    expect(refetchButton()).toBeEnabled();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('temperature_unit=fahrenheit');
+  });
 });

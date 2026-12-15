@@ -140,4 +140,15 @@ describe('App search flow', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(2);
     expect(within(list).getByRole('alert')).toHaveTextContent("Can't reach");
   });
+
+  it('shows Save again after the saved item is removed', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(geo))
+      .mockResolvedValueOnce(jsonResponse(forecast));
+    const { user, search } = renderApp();
+    await search('Paris');
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Paris (metric)' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
 });
