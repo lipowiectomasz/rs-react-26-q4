@@ -43,6 +43,6 @@ describe('SearchResults', () => {
 
   it('shows the weather description instead of the raw code', () => {
     render(<SearchResults state={success('metric')} />);
-    expect(screen.queryByText('3')).not.toBeInTheDocument();
+    expect(screen.getByText('Overcast')).toBeInTheDocument();
   });
 });
