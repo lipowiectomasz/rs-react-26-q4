@@ -115,3 +115,30 @@
   - Tests to meet the coverage thresholds.
   - Deployment, and a PR into `functional-components` with the live link.
   - The justification for switching to the `[query]` dependency.
+
+## 2026-12-15 — Feature 8: testing strategy (after the deadline)
+
+- **Did:** Work continues **after the deadline**. The deadline snapshot is commit `0dadc9e`, pushed. The student was advised to confirm with their mentor whether late work is graded. The student decided the testing strategy; no tests written yet.
+- **Options considered:**
+  - **What to test:** user-visible behavior vs implementation details.
+  - **Network mocking:** Vitest mocks (`vi.spyOn(globalThis, 'fetch')` or `vi.mock` of the API module) vs MSW. Criteria: how much real code runs, how easy failures are to fake, setup and dependencies.
+  - **Queries:** `getByRole` + `userEvent`, and `findBy` vs `getBy` for async UI.
+  - Reading: Vitest (mocking) and RTL (queries, `userEvent`) via `docs/README.md`.
+- **Decision & justification:**
+  - **Test:**
+    - `weatherCodes`: a known code returns its description, an unknown one returns "Unknown".
+    - `openMeteo`: readable errors (city not found, network down, HTTP error, malformed response) and a successful result.
+    - `SearchBar`: typing, picking units, submitting different inputs.
+    - Results states after submit.
+  - **Leave out:** internal state values and how many renders happen.
+  - **Network mocking:** `vi.spyOn(globalThis, 'fetch')`. In the student's words: "Real getJson and error mapping still run, failure are easy to fake and needs no extra deps."
+  - **Queries:** `getByRole` with name, `userEvent` for interactions, `findBy` for elements shown after async work.
+  - **Order:** `weatherCodes` → `openMeteo` → `SearchBar` → `SearchResults` → `App`.
+- **Concepts explained:** `findBy…` waits for async UI, while `getBy…` throws immediately if the element isn't there.
+- **TODO:** Write `weatherCodes` tests first, then send them for review. Restore `fetch` spies between tests.
+- **Progress:** The student wrote `src/weatherCodes.test.ts`: a known code gives "Overcast", an unknown one gives "Unknown". Both tests pass and lint is clean. Review findings: `pnpm format` fails on the file (quote style, indentation, missing semicolons and final newline), so the pre-commit hook would block it. Explicit `vitest` imports are inconsistent with the `globals: true` style of `App.test.tsx`.
+- **Follow-up:**
+  - **Formatting:** fixed; format now passes. The student added a code `0` edge-case test (3 tests pass).
+  - **Coach's hint corrected by the student.** The review suggested a code `0` test would catch a `??` → `||` swap; that was wrong. In the student's words: "The ??/|| checks the looked-up value WMO[0], which is the non-empty string 'Clear sky', not the code 0 itself. || would only differ from ?? if a description were an empty string, and none is."
+  - **Import style:** explicit `vitest` imports were kept.
+- **Skills used:** /review
