@@ -418,3 +418,19 @@
   - **Reload click:** left untested on purpose. In the student's words: "jsdom can't reload a page."
   - **File organisation:** `SectionBoundary` moved into `ErrorBoundary.tsx`.
 - **Status:** build and lint are clean; 81 tests pass. **Still not pushed:** the remote is at `0dadc9e`, and Features 4–5 (`658e708`, `0938930`, `b2384bf`) and Feature 7 (uncommitted) exist only locally.
+- **Pushed:** the remote now matches local at `9a9ecd0`. The whole Feature 7 (Error Boundary, fallbacks, test button, `useSavedLocations`, tests, and this log) went into that commit under the message "test: check logged component stack in ErrorBoundary", which describes only a small part of it. The history is already pushed and is not rewritten. CI result: not yet confirmed (checked on GitHub by the student).
+
+## 2026-12-16 — Styling approach (after the deadline)
+
+- **Did:** Chose how to organise styles; no CSS written yet.
+- **Options considered:** one global stylesheet imported in `main.tsx`, CSS Modules per component, or a mix. Criteria:
+  - class-name collisions as the app grows,
+  - keeping styles next to components,
+  - the number of components,
+  - tests still passing with `css: true`.
+
+  Constraints: no component libraries; no styling through DOM access; check with the mentor before using a utility framework.
+
+- **Decision & justification:** One global stylesheet imported in `main.tsx`. In the student's words: "because the app has only a few components and plain element selectors keep it simple without class name collisions."
+- **Concepts explained:** Keep visible labels, keep a visible keyboard focus (`:focus-visible`), keep error text readable. Role-based tests don't depend on class names.
+- **TODO:** Write the stylesheet and commit it separately. Confirm CI. Decide on deployment.
