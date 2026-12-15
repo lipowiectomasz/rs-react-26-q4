@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from './App.tsx';
 
@@ -18,7 +18,7 @@ function renderApp() {
     await user.type(screen.getByRole('textbox', { name: /city/iu }), city);
     await submit();
   }
-  return { search, submit };
+  return { user, search, submit };
 }
 
 afterEach(() => {
@@ -108,5 +108,36 @@ describe('App search flow', () => {
     await user.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByRole('heading', { name: 'Berlin' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('saves the current result and shows it as Saved', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(geo))
+      .mockResolvedValueOnce(jsonResponse(forecast));
+    const { user, search } = renderApp();
+    await search('Paris');
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeDisabled();
+    const list = screen.getByRole('list', { name: 'Saved locations' });
+    expect(within(list).getByRole('heading', { name: 'Paris (metric)' })).toBeInTheDocument();
+  });
+
+  it('keeps a saved item error separate from the search error', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(jsonResponse(geo))
+      .mockResolvedValueOnce(jsonResponse(forecast))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(jsonResponse({}));
+    const { user, search } = renderApp();
+    await search('Paris');
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
+    await user.click(screen.getByRole('button', { name: 'Refetch Paris (metric)' }));
+    const list = screen.getByRole('list', { name: 'Saved locations' });
+    expect(await within(list).findByRole('alert')).toHaveTextContent("Can't reach");
+    await user.clear(screen.getByRole('textbox', { name: /city/iu }));
+    await search('xyz');
+    await screen.findByText(/not found/iu);
+    expect(screen.getAllByRole('alert')).toHaveLength(2);
+    expect(within(list).getByRole('alert')).toHaveTextContent("Can't reach");
   });
 });

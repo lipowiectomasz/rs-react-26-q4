@@ -285,4 +285,37 @@
 - **Coach's premise corrected by the student:** the review implied that `SearchResults` already gets an exhaustiveness guarantee. It doesn't. In the student's words: "SearchResults has no explicit return type and noImplicitReturns is off, so a missing case would compile and render nothing." The student offered to add the `never` default there.
 - **Exhaustiveness in `SearchResults`:** options were a `never` default, an explicit return type, or `noImplicitReturns` in tsconfig. The student chose the `never` default. In the student's words: "It matches the pattern I already use in the reducer, so both switches over a union work the same way, and it doesn't touch the rest of the project like noImplicitReturns could."
 - **Type-check in a hook:** options were running `pnpm build` manually or adding it to a Husky hook. The student keeps it manual for now. In the student's words: "Adding it to the hook is safer but slower, and I can add it later if I forget."
+- **Saved-list UI plan, drafted by the student:**
+  - **Save button:** shown only next to a successful result. When the place and units are already saved, it is disabled and labelled "Saved", "so the user sees why nothing happens"; the reducer still ignores duplicates as a second safety net.
+  - **Mapping:** `App` converts `temperature` → `tempC` with a small helper when dispatching `add`.
+  - **`SavedLocationItem`:** always shows the name and units. Success shows the temperature and description. Loading keeps the cached weather and shows a "Refreshing" status. Error keeps the cached weather and shows an alert.
+  - **Button names:** `aria-label`s like "Refetch Paris (metric)" and "Remove Paris (metric)". The units are included because Paris can be saved in both units. Tests can query by name or use `within()`.
+  - **Empty list:** "No saved locations yet."
+- **Custom-hook boundary (decided by the student):** search logic moved from `App` into `useWeatherSearch` (query, state, fetch effect, search handler). In the student's words: "It is one self-contained piece of logic with its own state and effect, and App now only wires components together. My App tests pass unchanged, because they test what the user sees, not where the logic lives."
+- **Built (UI, step 1 of 2):**
+  - `SavedLocations` (file named `SavedLocations.tsx`) and `SavedLocationItem`, with a per-item refetch effect and an `AbortController`.
+  - Refetch is disabled while loading, and the `aria-label`s include the city and units.
+  - A Save/Saved button is in `SearchResults`, which also gained the `never` default.
+  - Shared helpers: `isSaved` (used by the reducer and `App`), `toSavedWeather` (in `savedLocations.ts`, not `App` as planned), and `formatTemperature` (`src/format.ts`, reused by `WeatherCard` and the item).
+  - Build, lint and format are clean; 50 tests pass.
+- **Review findings:**
+  - **Effect dependencies** are `[item, dispatch]`, not the logged id/status/lat/long/units. Any new object for that item while it is loading would abort and restart the request.
+  - **Coverage** fell to 79.7% statements and 78.8% lines (item and list tests not written yet). CI runs `pnpm coverage`.
+  - **File name** `SavedLocations.tsx` doesn't match the component `SavedLocations`.
+  - **Mixed change:** the refactor and the feature are in one uncommitted change.
+- **Decisions on the findings:**
+  1. **Effect dependencies:** the effect now depends on id, name, latitude, longitude, units, status and `dispatch`. `refetchItem` receives a small object built from those values. In the student's words: "A new item object with the same values, like after reading from localStorage, will not abort the request."
+  2. **Coverage:** no push until new tests bring coverage back above 80%.
+  3. **File name:** renamed to `SavedLocations.tsx`.
+  4. **Commit split:** the refactor and the feature go in one `feat:` commit. In the student's words: "App.tsx contains both the hook extraction and the saved list, so splitting it cleanly would mean staging parts of one file." Keep them separate from now on.
+- **Status check:** build, lint and format are clean. 59 tests pass (`SavedLocations.test.tsx` added, `App.test.tsx` changed; not yet reviewed). Coverage is 96.1% statements, 93.9% branches, 100% functions, 96.2% lines.
+- **Note:** `CHANGELOG.md` was edited directly, outside the AI-maintained record. Every `SaveLocations.tsx` in the previous entry became `SavedLocations.tsx`, most likely from a project-wide rename. As a result, the file-name finding above now reads "`SavedLocations.tsx` doesn't match the component `SavedLocations`". The original finding was that the file was named `SaveLocations.tsx`.
+- **Tests reviewed:**
+  - **`SavedLocations.test.tsx`:** 7 tests through a `useReducer` harness with the real reducer. They cover the empty list, a row's weather, remove, Refetch disabled plus "Refreshing", refetch success, refetch error keeping the cached weather, and an abort on remove mid-refetch.
+  - **`App.test.tsx`:** adds Save → Saved (disabled), with the item appearing in the "Saved locations" list. It also adds a saved-item alert coexisting with the search alert (2 alerts; `within(list)` picks the right one). Both previously owed cases are now covered.
+  - 59 tests pass. Coverage: 96.1% statements, 93.9% branches, 100% functions, 96.2% lines.
+- **Review findings (minor):**
+  - The reason for including units in the labels (two Paris rows) has no test.
+  - Save after Remove is not tested.
+  - The `handleSave` guard (`App.tsx:13`) is unreachable and uncovered, like the other defensive fallbacks.
 - **Skills used:** /review

@@ -1,4 +1,4 @@
-import type { GeoLocation, SavedLocation, SavedWeather, Units } from '../types.ts';
+import type { GeoLocation, SavedLocation, SavedWeather, Units, Weather } from '../types.ts';
 
 export type SavedLocationsAction =
   | { type: 'add'; id: string; location: GeoLocation; units: Units; weather: SavedWeather }
@@ -20,13 +20,7 @@ type AddAction = Extract<SavedLocationsAction, { type: 'add' }>;
 
 function addItem(state: SavedLocation[], action: AddAction): SavedLocation[] {
   const { location, units } = action;
-  const duplicate = state.some(
-    (item) =>
-      item.latitude === location.latitude &&
-      item.longitude === location.longitude &&
-      item.units === units,
-  );
-  if (duplicate) return state;
+  if (isSaved(state, location, units)) return state;
   return [
     ...state,
     {
@@ -74,4 +68,17 @@ export function savedLocationsReducer(
       return unhandled;
     }
   }
+}
+
+export function isSaved(state: SavedLocation[], location: GeoLocation, units: Units): boolean {
+  return state.some(
+    (item) =>
+      item.latitude === location.latitude &&
+      item.longitude === location.longitude &&
+      item.units === units,
+  );
+}
+
+export function toSavedWeather(weather: Weather): SavedWeather {
+  return { tempC: weather.temperature, code: weather.code, fetchedAt: weather.fetchedAt };
 }
