@@ -166,4 +166,30 @@
   2. **Signal check (#1):** add a `toHaveBeenCalledWith` assertion that the signal reaches `fetch`.
   3. **`cause` (#3):** not asserted. In the student's words: "cause is only for debug."
 - **Built:** `getJson` now does `await res.json()` inside `try`/`catch`. Invalid JSON throws `BAD_DATA`; if the signal was aborted, the original error is rethrown. New tests cover invalid JSON and a `toHaveBeenCalledWith(…, expect.objectContaining({ signal }))` check, 15 tests in total, all passing. Lint and format are clean. `openMeteo.ts` is at 96.9% statements and 95% branches: the abort-during-JSON rethrow (line 29) is untested.
+- **Committed:** The student added a test for the abort-during-JSON branch, bringing `openMeteo.ts` to 100% branches. They committed in two separate commits: `406228d` (fix: readable error for invalid JSON) and `b8c96d1` (test: openMeteo coverage). Overall coverage is now 62.5% statements, 54.5% branches, 47.1% functions, 63.5% lines.
+- **`SearchBar` test plan, drafted by the student:**
+  - **Setup:** `vi.fn()` as `onSearch`, and `userEvent.setup()` in each test.
+  - **Queries:** textbox "City", combobox "Units", button "Search".
+  - **Eight cases:**
+    1. Click submit.
+    2. Enter submit.
+    3. Input is trimmed.
+    4. Spaces only: not sent.
+    5. Empty: not sent.
+    6. Imperial.
+    7. Imperial, then Metric (covers the other side of the ternary).
+    8. Typed text appears in the input (controlled).
+  - **Click vs Enter, in the student's words:** "two different ways the user can submit, and Enter only works because I used a form."
+  - **Missing `await`, in the student's words:** "the assertion can run before typing or clicking is done, so the test becomes unreliable and React can warn about act()."
+- **Built:** `src/components/SearchBar.test.tsx` covers all 8 cases.
+  - Names are matched by regex for City and Units, exactly for Search.
+  - `toHaveBeenCalledTimes(1)` is used on the submit tests, and units are asserted through `onSearch`.
+  - 28 tests pass in total and format is clean. `SearchBar.tsx` is fully covered.
+  - Overall coverage is now 72.2% statements, 63.6% branches, 64.7% functions, 73.0% lines.
+- **Review findings:**
+  - 4 Oxlint warnings: `require-unicode-regexp` twice in `SearchBar.test.tsx`, and `max-lines-per-function` on the `describe` blocks in `SearchBar.test.tsx` and `openMeteo.test.ts`.
+  - Case 8 reads `input.value` directly instead of using the `toHaveValue` matcher.
+  - `toHaveBeenCalledTimes` is used inconsistently across the tests.
+- **Decision on `max-lines-per-function`:** Options were to restructure the tests into nested `describe` blocks, or to add a config override for test files. The student chose an `.oxlintrc.json` override that turns the rule off for `*.test.ts`/`*.test.tsx`. In the student's words: "Describe is just a group of short tests, so its length isn't a real problem, and every future test file would hit the same false alarm."
+- **Fixes:** The student reports findings #2 (`toHaveValue`) and #3 (consistent call-count checks) solved. The two `require-unicode-regexp` warnings were then fixed; `pnpm lint` reports no warnings.
 - **Skills used:** /review

@@ -26,5 +26,11 @@
     ".claude",
     ".codex",
     ".cursor"
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx"],
+      "rules": { "max-lines-per-function": "off" }
+    }
   ]
 }
