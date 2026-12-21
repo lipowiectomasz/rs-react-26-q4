@@ -1,6 +1,5 @@
 import { Link, Outlet, getRouteApi } from '@tanstack/react-router';
 import { Pagination } from '../components/Pagination.tsx';
-import { SearchForm } from '../components/SearchForm.tsx';
 
 const listApi = getRouteApi('/characters');
 
@@ -29,7 +28,6 @@ export function List() {
   return (
     <section className="catalog" aria-labelledby="list-heading">
       <h2 id="list-heading">List</h2>
-      <SearchForm />
       {characters.length === 0 ? (
         <p>
           Characters not found. <EmptyAction page={page} search={search} />

@@ -309,3 +309,27 @@
   - **Focus:** dropped `key={search}`, because a remount would destroy the input and drop focus to the page, which is bad for keyboard and screen-reader users. It is replaced by React's "adjust state when a prop changes" pattern: the form stores the last URL search it synced and updates the text during render when the URL's search changes. The input element survives, so focus stays in it, and a test will check that.
   - **Detail on search:** a search always navigates to `/characters`, so an open detail closes, because that character may not be in the new results.
   - **Same search again:** when the search is unchanged and the page is already 1, submit does nothing, so there is no duplicate history entry. From page 3, the same search still goes to page 1.
+
+## 2026-12-22 — Feature 5: search input (reviewed)
+
+- **Did:** Committed as `feat: add search form with page reset and minimal styles`.
+  - **`SearchForm`:** a `<search>` element with a `<form>`, a labelled `type="search"` input and a submit button. The text lives in local state, re-synced from `?search=` during render through the "adjust state when a prop changes" pattern.
+  - **Submit:** navigates to `/characters` with `{ page: 1, search }`; a blank input removes `search`; the same search on page 1 doesn't navigate.
+  - **Tests:** 8 tests: URL with page 1, reset from page 3, blank submit, pre-fill, Back restores URL and text, focus kept, detail closed, no duplicate history entry.
+  - **Styles:** a global `src/index.css` (plain CSS) places the detail in a second column beside the list.
+- **Options considered:** — (implements the logged Feature 5 design)
+- **Decision & justification:** — (logged in the design entry)
+- **Concepts explained:** A throwaway probe (deleted afterwards) with a 1 s search response showed that once the list's `pendingMs` (200 ms) passes, `ListPending` replaces the list. The search box stops being visible or queryable while the original input is kept, hidden, and still holds focus; after the load, the same input is visible and focused again. The focus test passes only because the mocked fetch resolves before `pendingMs`, so the slow path is untested.
+- **Verified:** lint, format and build pass; 75/75 tests pass. Coverage: 100% statements, lines and functions; 97.7% branches.
+- **Skills used:** /review
+- **TODO:** The student decides how the search box should behave during a slow list load. Features 3 and 5 are otherwise complete.
+
+## 2026-12-22 — Feature 5: search box survives slow loads
+
+- **Did:** Moved `SearchForm` from `List` into `Layout`, rendered only while `/characters` is matched (`useMatch({ from: '/characters', shouldThrow: false })`). `SearchForm` now reads search with `useSearch({ strict: false })`. New test: the search response is held, then the test checks that "Loading characters…" and the focused searchbox are on screen together, releases the response, and checks the results.
+- **Options considered:** Where `SearchForm` lives (inside the pending-replaced `List` vs a component pending doesn't touch); keep the old results visible while loading; accept the current behaviour. Reading: TanStack Router docs → Data Loading (`pendingComponent`, `pendingMs`).
+- **Decision & justification:** Moved into `Layout`. In the student's words: `pendingComponent` replaces the `List` but never the `Layout`, so the search box stays visible and focused while results load.
+- **Concepts explained:** Coach note: `useSearch({ strict: false })` widens the types (`page` becomes `number | undefined`), even though `Layout` already resolves the `/characters` match by id.
+- **Verified:** lint, format and build pass; 76/76 tests pass. Coverage: 100% statements, lines and functions; 97.75% branches.
+- **Skills used:** /review
+- **TODO:** Optional: justify `strict: false` or switch back to the typed route API. Next: Features 6/7 polish, then Feature 9 (E2E).

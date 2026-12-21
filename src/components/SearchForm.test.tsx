@@ -100,4 +100,23 @@ describe('SearchForm', () => {
     await user.type(await searchbox(), '{Enter}');
     expect(history.length).toBe(before);
   });
+
+  it('keeps the search box visible and focused while results load', async () => {
+    let finishSearch: ((response: Response) => void) | undefined;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = new URL(String(input));
+      if (url.searchParams.get('name') === 'rick') {
+        return new Promise<Response>((resolve) => {
+          finishSearch = resolve;
+        });
+      }
+      return Promise.resolve(jsonResponse({ info: { pages: 3 }, results: [rick] }));
+    });
+    const { user } = renderAt('/characters?page=1');
+    await user.type(await searchbox(), 'rick{Enter}');
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading characters');
+    expect(screen.getByRole('searchbox', { name: 'Search characters' })).toHaveFocus();
+    finishSearch?.(jsonResponse({ info: { pages: 1 }, results: [rick] }));
+    expect(await screen.findByRole('link', { name: 'Rick Sanchez' })).toBeInTheDocument();
+  });
 });

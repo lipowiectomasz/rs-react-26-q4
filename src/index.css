@@ -59,6 +59,11 @@ main {
   padding: 1.5rem 1rem;
 }
 
+main > search {
+  display: block;
+  margin-bottom: 1rem;
+}
+
 h2 {
   margin: 0 0 1rem;
 }
