@@ -4,11 +4,18 @@ import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
 import { createAppRouter } from './router.tsx';
 import userEvent from '@testing-library/user-event';
 
-function renderAt(url: string) {
-  const history = createMemoryHistory({ initialEntries: [url] });
+function renderAt(...entries: string[]) {
+  const history = createMemoryHistory({
+    initialEntries: entries,
+    initialIndex: entries.length - 1,
+  });
   const router = createAppRouter(history);
   render(<RouterProvider router={router} />);
-  return { router };
+  return { router, history };
+}
+
+function pageInUrl(searchStr: string) {
+  return new URLSearchParams(searchStr).get('page');
 }
 
 describe('Router Component Testing', () => {
@@ -56,5 +63,45 @@ describe('Router Component Testing', () => {
     await user.click(await screen.findByRole('link', { name: 'About' }));
     expect(await screen.findByRole('heading', { name: /about/iu })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/about');
+  });
+
+  it.each(['/characters', '/characters?page=abc', '/characters?page=-3'])(
+    'rewrites %s to page=1 in the URL',
+    async (url) => {
+      const { router } = renderAt(url);
+      await waitFor(() => expect(router.state.location.search).toEqual({ page: 1 }));
+      expect(pageInUrl(router.state.location.searchStr)).toBe('1');
+    },
+  );
+
+  it('keeps the search text when fixing the page', async () => {
+    const { router } = renderAt('/characters?page=abc&search=rick');
+    await waitFor(() => expect(router.state.location.search).toEqual({ page: 1, search: 'rick' }));
+  });
+
+  it('leaves a valid URL unchanged', async () => {
+    const { router } = renderAt('/characters?page=3&search=rick');
+    await screen.findByRole('region', { name: 'List' });
+    expect(router.state.location.search).toEqual({ page: 3, search: 'rick' });
+    expect(pageInUrl(router.state.location.searchStr)).toBe('3');
+  });
+
+  it('sets exactly page=1 when the page is invalid', async () => {
+    const { router } = renderAt('/characters?page=abc');
+    await waitFor(() => expect(pageInUrl(router.state.location.searchStr)).toBe('1'));
+  });
+
+  it('removes a blank search from the URL', async () => {
+    const { router } = renderAt('/characters?page=2&search=%20%20');
+    await waitFor(() =>
+      expect(new URLSearchParams(router.state.location.searchStr).has('search')).toBe(false),
+    );
+  });
+
+  it('does not keep the invalid URL in history', async () => {
+    const { router, history } = renderAt('/about', '/characters?page=abc');
+    await waitFor(() => expect(pageInUrl(router.state.location.searchStr)).toBe('1'));
+    history.back();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/about'));
   });
 });

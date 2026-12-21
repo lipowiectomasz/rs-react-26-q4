@@ -133,3 +133,56 @@
 - **Verified:** lint, format and build pass. 10/10 tests pass. Coverage is 100% statements, branches, functions and lines.
 - **Skills used:** /review
 - **TODO:** The singleton question (what router state would leak between tests) was asked three times and not answered. The concept is left unconfirmed. `scrollTo` jsdom noise is optional to fix.
+
+## 2026-12-21 — Feature 3: data-loading model + search-param schema
+
+- **Did:** Made the two Feature 3 decisions. No code yet.
+- **Options considered:** (1) Data fetching: (A) route `loader` + `loaderDeps` with `pendingComponent`/`errorComponent`, vs (B) fetching inside `List` (`useEffect`/custom hook) with its own loading/error state. Criteria: where loading/error UI lives, who refetches when `page` changes, how the network is mocked in tests, fit with later query-library choices. (2) What `validateSearch` returns for missing, non-numeric, negative and out-of-range `page`, and how `page` is kept in the URL. Reading: TanStack Router docs → Data Loading (`loader`, `loaderDeps`, `pendingComponent`), Search Params (`validateSearch`).
+- **Decision & justification:**
+  - (1) A: route `loader` with `loaderDeps` on `page` and `search`. In the student's words: one data model across the app, and a URL change refetches automatically without a `useEffect`, so the URL and the visible page can't drift apart.
+  - (2) Missing `page` → 1. `abc` → 1 (not a number). `-3` → 1 (only integers ≥ 1 are valid). Past the last page: the last page is only known from the API, so show "Characters not found" with a link to page 1. `page` is always set on `Link`s and is required in search. A valid URL without `page` redirects to `/characters?page=1`.
+- **Concepts explained:** The student's reason (1) says the detail route "already loads in a loader", but it has no loader yet, so the consistency argument is about the planned design, not existing code. `validateSearch` normalises the _value_ the app reads, not the URL itself: an explicit redirect/navigate is still needed for the address bar to show `page=1`.
+- **TODO:** Decide whether `?page=abc` / `?page=-3` are also rewritten in the URL or only read as 1. Decide the default for `search`. For the tests: decide how `fetch` is mocked.
+- **Update (same day), the student resolved the open TODOs:**
+  - **Invalid `page` values** (`abc`, `-3`) are rewritten in the URL by the list route's `beforeLoad`, so bad values never stay in history.
+  - **API "nothing here":** `?page=999` and a no-match `?name=` both return `{"error": "There is nothing here"}`. The student will treat that as an empty result and keep `errorComponent` for real failures such as a 500.
+  - **`search`** is optional and appears in the URL only when it has a value.
+  - **Coach notes:** keeping bad values out of history depends on the redirect _replacing_ the entry, not pushing a new one; the API signals "nothing here" with HTTP status 404, which is more robust to check than the error string.
+- **TODO:** How `fetch` is mocked must be decided before step 3 (the loader).
+- **Update (same day):** The student confirmed in the Network tab that both "nothing here" cases return HTTP 404.
+- **Update (same day):** The fetch function will treat HTTP **404** as an empty result. In the student's words: the status code is more stable than the message text, which the API authors could reword or translate.
+- **TODO:** How the fetch function handles other non-OK statuses (500, 429), given that `fetch` doesn't reject on HTTP errors. How `fetch` is mocked in tests.
+
+## 2026-12-21 — Feature 3, step 1: search validation + URL rewrite (reviewed)
+
+- **Did:** The student added `src/search/characterSearch.ts` (`CharacterSearch` type, `parsePage`, `validateCharacterSearch`, which trims `search` and omits it when empty) with unit tests. The list route has `validateSearch` plus a `beforeLoad` that redirects (`replace: true`) when the URL's `page` differs from the validated one, keeping `location.pathname` so a detail URL is preserved. The `/` redirect and the nav `List` link now carry `page: 1`. Router tests cover the rewrite of a missing, `abc` or `-3` page, and that the search is kept. The student also added an `.oxlintrc.json` override that turns off `max-lines-per-function` for test files.
+- **Options considered:** — (implements the logged schema decisions)
+- **Decision & justification:** Lint override for test files: no reason given yet; justification owed.
+- **Concepts explained:** The review found that coverage shows the `beforeLoad` redirect (lines 36–37) never runs, yet the rewrite tests pass. A throwaway probe (deleted afterwards) showed the URL is already canonicalised on load (`?page=abc` → `?page=1`, single history entry) before that branch runs. It also showed `?page=2&search=%20%20` stays in the URL even though the validated search drops it.
+- **Verified:** lint, format and build pass; tests pass; coverage is 94.87% statements.
+- **Skills used:** /review
+- **TODO:** The student must find out what rewrites the URL and whether the `beforeLoad` is needed. A whitespace-only `search` stays in the URL. Untested: a valid URL is left alone, and Back after a rewrite. The `href` assertion would also match `page=10`. The fetch-mocking choice is still owed.
+
+## 2026-12-21 — Feature 3, step 1: review fixes
+
+- **Did:**
+  - Removed the list route's `beforeLoad` redirect.
+  - `validateCharacterSearch` now returns `search: undefined` for a blank search, so it drops out of the URL.
+  - `renderAt` accepts several history entries.
+  - Added tests: a valid URL is left unchanged; an invalid page becomes exactly `page=1`; a blank search is removed from the URL; Back after a rewrite does not return to the invalid URL.
+- **Options considered:** Keep, change or remove the `beforeLoad` redirect, given the evidence that it never ran.
+- **Decision & justification:**
+  - Removed `beforeLoad`. In the student's words: the router already writes the validated search back into the URL itself.
+  - Lint override for tests: the student hit the line limit, and splitting one route's tests across files doesn't make sense.
+- **Concepts explained:** The router canonicalises the URL from the `validateSearch` output on load, replacing the history entry. Returning `undefined` for a key removes it from the URL.
+- **Verified:** lint, format and build pass; all tests pass; coverage is 100% on every measure.
+- **Skills used:** /review
+- **TODO:** The old `href toContain('page=1')` assertion is now redundant. The fetch-mocking choice is owed before step 3.
+
+## 2026-12-21 — Feature 3: network mocking strategy
+
+- **Did:** Chose how `fetch` is mocked in unit tests. No code yet.
+- **Options considered:** (A) `vi.stubGlobal('fetch', …)`, (B) `vi.spyOn(globalThis, 'fetch')`, (C) MSW. Criteria: which layer is faked (function vs HTTP), setup cost and dependencies, realism (404 with a JSON body, 500, slow responses), clean-up and isolation between tests, reuse for E2E. Reading: `docs/README.md` → Vitest (Mocking, `vi.stubGlobal`, `vi.spyOn`), MSW docs.
+- **Decision & justification:** B: `vi.spyOn(globalThis, 'fetch')`. In the student's words: no extra dependency and easy to restore.
+- **Concepts explained:** —
+- **TODO:** Make sure spies are restored between tests (`mockRestore` / `restoreMocks`). Step 2: a typed list fetch function, with 404 → empty result and other non-OK statuses → throw, plus tests.

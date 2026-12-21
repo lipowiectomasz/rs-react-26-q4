@@ -10,6 +10,7 @@ import NotFoundPage from '../pages/NotFoundPage.tsx';
 import List from '../pages/List.tsx';
 import About from '../pages/About.tsx';
 import Detail from '../pages/Details.tsx';
+import { validateCharacterSearch } from '../search/characterSearch.ts';
 
 const rootRoute = createRootRoute({
   component: Layout,
@@ -20,7 +21,7 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   beforeLoad: () => {
-    throw redirect({ to: '/characters' });
+    throw redirect({ to: '/characters', search: { page: 1 } });
   },
 });
 
@@ -28,6 +29,7 @@ const listRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/characters',
   component: List,
+  validateSearch: validateCharacterSearch,
 });
 
 const detailRoute = createRoute({

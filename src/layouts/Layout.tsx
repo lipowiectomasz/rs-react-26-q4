@@ -4,7 +4,9 @@ const Layout = () => (
   <>
     <header>
       <nav aria-label="Main">
-        <Link to="/characters">List</Link>
+        <Link to="/characters" search={{ page: 1 }}>
+          List
+        </Link>
         <Link to="/about">About</Link>
       </nav>
     </header>
