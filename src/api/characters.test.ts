@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { EMPTY_PAGE, fetchCharacters } from './characters.ts';
+import { EMPTY_PAGE, fetchCharacter, fetchCharacters } from './characters.ts';
 
 const rick = { id: 1, name: 'Rick Sanchez', status: 'Alive', species: 'Human', image: 'rick.png' };
 const listBody = { info: { pages: 42 }, results: [rick] };
@@ -117,6 +117,47 @@ describe('fetchCharacters', () => {
     await expect(fetchCharacters({ page: 1 }, newSignal())).resolves.toEqual({
       characters: [rick],
       totalPages: 1,
+    });
+  });
+
+  const rickDetails = {
+    ...rick,
+    gender: 'Male',
+    origin: { name: 'Earth (C-137)' },
+    location: { name: 'Citadel of Ricks' },
+  };
+
+  describe('fetchCharacter', () => {
+    it('returns the character with origin and location names', async () => {
+      const spy = mockFetch(jsonResponse(rickDetails));
+      await expect(fetchCharacter(1, newSignal())).resolves.toEqual({
+        ...rick,
+        gender: 'Male',
+        origin: 'Earth (C-137)',
+        location: 'Citadel of Ricks',
+      });
+      expect(requestedUrl(spy).pathname).toBe('/api/character/1');
+    });
+
+    it('returns null for a 404', async () => {
+      mockFetch(jsonResponse({ error: 'Character not found' }, 404));
+      await expect(fetchCharacter(99999, newSignal())).resolves.toBeNull();
+    });
+
+    it('rejects a character without gender', async () => {
+      const { gender: _gender, ...noGender } = rickDetails;
+      mockFetch(jsonResponse(noGender));
+      await expect(fetchCharacter(1, newSignal())).rejects.toThrow('unexpected data');
+    });
+
+    it('rejects a character without an origin name', async () => {
+      mockFetch(jsonResponse({ ...rickDetails, origin: {} }));
+      await expect(fetchCharacter(1, newSignal())).rejects.toThrow('unexpected data');
+    });
+
+    it('rejects a broken character', async () => {
+      mockFetch(jsonResponse({ id: 'x' }));
+      await expect(fetchCharacter(1, newSignal())).rejects.toThrow('unexpected data');
     });
   });
 });

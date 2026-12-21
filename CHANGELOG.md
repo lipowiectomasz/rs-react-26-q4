@@ -262,3 +262,35 @@
   - Next up: Feature 4. Close links to `/characters` with the same `page` and `search`.
 - **Concepts explained:** —
 - **TODO:** `Layout.tsx` still uses `export default`. Feature 4: the detail loader, the loading indicator, the close control, and tests.
+
+## 2026-12-21 — Feature 4: detail view (reviewed)
+
+- **Did:** The student added the detail view:
+  - **Types:** moved to `src/api/types.ts`; `CharacterDetails` adds gender, origin and location.
+  - **API:** a shared `getJson` (404 → `null`), plus `fetchCharacter` + `parseCharacterDetails` with a runtime check.
+  - **Route:** the detail loader throws `notFound()` for a missing character. It has `DetailPending`, `DetailError` and `DetailNotFound`, with 200/400 ms pending timing.
+  - **UI:** `Details` shows the name, an image with alt, and a definition list. `CloseDetailsLink` keeps `page` and `search`.
+  - **Tests:** 6 detail tests and 5 `fetchCharacter` tests.
+- **Options considered:** Missing character: an empty state in the detail, the full-page `NotFoundPage`, or a thrown `notFound()` handled by the detail route's `notFoundComponent`; also an error. Reading: TanStack Router docs → Not Found Errors (`notFound()`, `notFoundComponent`).
+- **Decision & justification:** A missing character throws `notFound()` and shows "Character not found" with Close next to the list. In the student's words: only the detail is missing, not the page. A malformed URL (`/characters/abc`) still shows the full 404.
+- **Concepts explained:**
+  - **Review findings:** Try again on the detail is untested; Close from the not-found and error states is untested; switching between characters is untested.
+  - **Coach note:** `router.invalidate()` also refetches the list.
+  - **Smaller points:** a duplicate import from `@tanstack/react-router`; the loading test queries by text instead of role; `gender` could be a union.
+- **Verified:** lint, format and `tsc` pass; 63/63 tests pass. Coverage not yet run.
+- **Skills used:** /review
+- **TODO:** Address the findings above, run `pnpm coverage`, then decide between Feature 5 (search input) and starting E2E.
+- **Update (same day):** Detail Try again keeps `router.invalidate()`, which reloads all active route data, including the list. In the student's words: it costs one extra list request after a failure, which is rare, and it keeps the code simple.
+- **Coach note:** If that extra list request fails, the list's error UI replaces the whole list region, including the detail.
+
+## 2026-12-22 — Feature 4: review fixes (complete)
+
+- **Did:** The student fixed the review findings:
+  - **New tests:** switching characters (only the `id` changes: Morty's region appears, Rick's is gone, and the list is requested once); Try again on the detail (2 detail calls, the region appears); Close from the not-found state (keeps `page` and `search`); Close from the error state.
+  - **Fixes:** merged the duplicate `@tanstack/react-router` import; the loading test now queries `role="status"`; `gender` is now a union (`GENDERS`), checked at runtime.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** The student explained, in their own words, why the detail loader re-runs: the `id` is a path param, so a different id creates a new route match and TanStack runs the loader for each new match; `loaderDeps` is only needed for search-param dependencies.
+- **Verified:** lint, format and build pass; all tests pass. Coverage: 100% statements, lines and functions; 97.33% branches (only the non-`Error` fallback message in the two error components is uncovered).
+- **Skills used:** /review
+- **TODO:** Feature 4 is complete. Next: Feature 5 (search input; resetting the page to 1 on search change also closes Feature 3).

@@ -18,12 +18,25 @@ function pageInUrl(searchStr: string) {
   return new URLSearchParams(searchStr).get('page');
 }
 
+const rickDetails = {
+  id: 5,
+  name: 'Rick Sanchez',
+  status: 'Alive',
+  species: 'Human',
+  image: 'rick.png',
+  gender: 'Male',
+  origin: { name: 'Earth (C-137)' },
+  location: { name: 'Citadel of Ricks' },
+};
+
 beforeEach(() => {
-  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-    Promise.resolve(
-      new Response(JSON.stringify({ info: { pages: 1 }, results: [] }), { status: 200 }),
-    ),
-  );
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+    const url = new URL(String(input));
+    const body = /\/character\/\d+$/u.test(url.pathname)
+      ? rickDetails
+      : { info: { pages: 1 }, results: [] };
+    return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+  });
 });
 
 describe('Router Component Testing', () => {
@@ -40,7 +53,7 @@ describe('Router Component Testing', () => {
   it('Show detail page after passing number id', async () => {
     renderAt('/characters/5');
     const list = await screen.findByRole('region', { name: 'List' });
-    expect(await within(list).findByRole('heading', { name: 'Detail' })).toBeInTheDocument();
+    expect(await within(list).findByRole('heading', { name: 'Rick Sanchez' })).toBeInTheDocument();
   });
 
   it('Show 404 page after passing lass than 1', async () => {

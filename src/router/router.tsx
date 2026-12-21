@@ -3,16 +3,18 @@ import {
   createRoute,
   createRouter,
   redirect,
+  notFound,
   type RouterHistory,
 } from '@tanstack/react-router';
 import { Layout } from '../layouts/Layout.tsx';
 import { NotFoundPage } from '../pages/NotFoundPage.tsx';
 import { List } from '../pages/List.tsx';
 import { About } from '../pages/About.tsx';
-import { Detail } from '../pages/Details.tsx';
+import { Details } from '../pages/Details.tsx';
 import { validateCharacterSearch } from '../search/characterSearch.ts';
-import { fetchCharacters } from '../api/characters.ts';
 import { ListError, ListPending } from '../pages/ListStates.tsx';
+import { fetchCharacter, fetchCharacters } from '../api/characters.ts';
+import { DetailError, DetailNotFound, DetailPending } from '../pages/DetailStates.tsx';
 
 const rootRoute = createRootRoute({
   component: Layout,
@@ -38,6 +40,7 @@ const listRoute = createRoute({
   errorComponent: ListError,
   pendingMs: 200,
   pendingMinMs: 400,
+  staleTime: 30_000,
 });
 
 const detailRoute = createRoute({
@@ -56,7 +59,17 @@ const detailRoute = createRoute({
       id: String(id),
     }),
   },
-  component: Detail,
+  loader: async ({ params, abortController }) => {
+    const character = await fetchCharacter(params.id, abortController.signal);
+    if (!character) throw notFound();
+    return character;
+  },
+  pendingComponent: DetailPending,
+  errorComponent: DetailError,
+  notFoundComponent: DetailNotFound,
+  pendingMs: 200,
+  pendingMinMs: 400,
+  component: Details,
 });
 
 const aboutRoute = createRoute({

@@ -1,23 +1,14 @@
 import type { CharacterSearch } from '../search/characterSearch.ts';
+import {
+  STATUSES,
+  type Character,
+  type CharacterDetails,
+  type CharacterPage,
+  GENDERS,
+} from './types.ts';
 
 const API_URL = 'https://rickandmortyapi.com/api/character';
 const BAD_DATA = 'The character service returned unexpected data. Try again later.';
-
-const STATUSES = ['Alive', 'Dead', 'unknown'] as const;
-export type CharacterStatus = (typeof STATUSES)[number];
-
-export interface Character {
-  id: number;
-  name: string;
-  status: CharacterStatus;
-  species: string;
-  image: string;
-}
-
-export interface CharacterPage {
-  readonly characters: readonly Character[];
-  readonly totalPages: number;
-}
 
 export const EMPTY_PAGE: CharacterPage = Object.freeze({ characters: [], totalPages: 0 });
 
@@ -36,6 +27,35 @@ function isCharacter(value: unknown): value is Character {
   );
 }
 
+function nameOf(value: unknown): string | undefined {
+  return isRecord(value) && typeof value.name === 'string' ? value.name : undefined;
+}
+
+async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
+  let res: Response;
+  try {
+    res = await fetch(url, { signal });
+  } catch (err) {
+    if (signal.aborted) throw err;
+    throw new Error("Can't reach the character service. Check your connection.", { cause: err });
+  }
+
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(
+      `The character service is having problems (status ${res.status}). Try again later.`,
+    );
+  }
+
+  try {
+    const data: unknown = await res.json();
+    return data;
+  } catch (err) {
+    if (signal.aborted) throw err;
+    throw new TypeError(BAD_DATA, { cause: err });
+  }
+}
+
 function parseCharacterPage(data: unknown): CharacterPage {
   if (!isRecord(data) || !isRecord(data.info) || !Array.isArray(data.results)) {
     throw new TypeError(BAD_DATA);
@@ -48,34 +68,40 @@ function parseCharacterPage(data: unknown): CharacterPage {
   };
 }
 
+function parseCharacterDetails(data: unknown): CharacterDetails {
+  if (!isRecord(data) || !isCharacter(data)) throw new TypeError(BAD_DATA);
+  const gender = GENDERS.find((g) => g === data.gender);
+  const origin = nameOf(data.origin);
+  const location = nameOf(data.location);
+  if (gender === undefined || origin === undefined || location === undefined) {
+    throw new TypeError(BAD_DATA);
+  }
+  return {
+    id: data.id,
+    name: data.name,
+    status: data.status,
+    species: data.species,
+    image: data.image,
+    gender,
+    origin,
+    location,
+  };
+}
+
 export async function fetchCharacters(
   params: CharacterSearch,
   signal: AbortSignal,
 ): Promise<CharacterPage> {
   const query = new URLSearchParams({ page: String(params.page) });
   if (params.search) query.set('name', params.search);
+  const data = await getJson(`${API_URL}?${query.toString()}`, signal);
+  return data === null ? EMPTY_PAGE : parseCharacterPage(data);
+}
 
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}?${query.toString()}`, { signal });
-  } catch (err) {
-    if (signal.aborted) throw err;
-    throw new Error("Can't reach the character service. Check your connection.", { cause: err });
-  }
-
-  if (res.status === 404) return EMPTY_PAGE;
-  if (!res.ok) {
-    throw new Error(
-      `The character service is having problems (status ${res.status}). Try again later.`,
-    );
-  }
-
-  let data: unknown;
-  try {
-    data = await res.json();
-  } catch (err) {
-    if (signal.aborted) throw err;
-    throw new TypeError(BAD_DATA, { cause: err });
-  }
-  return parseCharacterPage(data);
+export async function fetchCharacter(
+  id: number,
+  signal: AbortSignal,
+): Promise<CharacterDetails | null> {
+  const data = await getJson(`${API_URL}/${id}`, signal);
+  return data === null ? null : parseCharacterDetails(data);
 }
