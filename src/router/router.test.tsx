@@ -125,4 +125,22 @@ describe('Router Component Testing', () => {
     history.back();
     await waitFor(() => expect(router.state.location.pathname).toBe('/about'));
   });
+
+  it('shows author info and the course link on the About page', async () => {
+    renderAt('/about');
+    await screen.findByRole('heading', { name: 'About Page' });
+    expect(screen.getByRole('link', { name: 'RS School React course' })).toHaveAttribute(
+      'href',
+      'https://rs.school/courses/reactjs',
+    );
+    expect(screen.getByText(/Tomasz Lipowiec/u)).toBeInTheDocument();
+  });
+
+  it('goes back to the list from the 404 page', async () => {
+    const user = userEvent.setup();
+    const { router } = renderAt('/does-not-exist');
+    await user.click(await screen.findByRole('link', { name: 'Back to the character list' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/characters'));
+    expect(router.state.location.search).toEqual({ page: 1 });
+  });
 });
