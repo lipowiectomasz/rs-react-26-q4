@@ -186,3 +186,40 @@
 - **Decision & justification:** B: `vi.spyOn(globalThis, 'fetch')`. In the student's words: no extra dependency and easy to restore.
 - **Concepts explained:** —
 - **TODO:** Make sure spies are restored between tests (`mockRestore` / `restoreMocks`). Step 2: a typed list fetch function, with 404 → empty result and other non-OK statuses → throw, plus tests.
+
+## 2026-12-21 — Feature 3, step 2: typed list fetch (reviewed)
+
+- **Did:** The student added `src/api/characters.ts`:
+  - `Character` (id, name, status, species, image) and `CharacterPage` (`characters`, `totalPages`) types, plus `EMPTY_PAGE`;
+  - `fetchCharacters(params, signal)` builds the query with `URLSearchParams` (`page` always, `name` only when searching), returns `EMPTY_PAGE` on 404, and throws a readable error with the status on other non-OK responses;
+  - network failures get a readable error, while an abort rethrows the original error;
+  - a light runtime check on the JSON (`isRecord`/`isCharacter`, `info.pages` is a number, `results` is an array) rejects bad shapes and filters out malformed characters.
+
+  13 tests use `vi.spyOn(globalThis, 'fetch')`. Committed as `feat: add typed fetch for the character list`.
+
+- **Options considered:** Cast vs light runtime check at the API boundary.
+- **Decision & justification:** Light runtime check. In the student's words: the type and the fields of pages and characters are checked, and a wrong shape is rejected with a readable error.
+- **Concepts explained:** Review findings:
+  - Spies are never restored (no `afterEach`, no `restoreMocks`), although "easy restore" was the reason for choosing `spyOn`.
+  - Silently filtering out malformed characters is a design choice that needs a reason.
+  - `EMPTY_PAGE` is a shared mutable object.
+  - `status` could be a union type.
+- **Verified:** lint, format and build pass. 40/40 tests pass; coverage is 100%.
+- **Skills used:** /review
+- **TODO:** Add mock restoring. Justify filtering vs rejecting malformed characters. Optional: make `EMPTY_PAGE` readonly; type `status` as a union.
+
+## 2026-12-21 — Feature 3, step 2: review fixes + step 3 plan
+
+- **Did:**
+  - Added `restoreMocks: true` to the Vitest config.
+  - `CharacterPage` fields are now `readonly`, and `EMPTY_PAGE` is frozen.
+  - `status` is now the union type `CharacterStatus` (`Alive` | `Dead` | `unknown`), checked at runtime in `isCharacter`.
+- **Options considered:** Malformed characters: filter them out vs reject the whole response.
+- **Decision & justification:**
+  - Filter. In the student's words: skip broken characters so they don't block the others.
+  - Mock restoring is project-wide (`restoreMocks: true`), so every spy is restored before each test.
+- **Step 3 plan (student):** `loaderDeps` returns only `page` and `search`. The `signal` comes from the loader context, and the router aborts it.
+- **Concepts explained:** The runtime union check plus filtering means a character with a status the API adds later would be silently dropped.
+- **Verified:** lint, format and build pass. 41/41 tests pass; coverage is 100%.
+- **Skills used:** /review
+- **TODO:** Step 3: loader, list rendering, pagination controls, and tests with a mocked `fetch`.

@@ -109,4 +109,14 @@ describe('fetchCharacters', () => {
       totalPages: 1,
     });
   });
+
+  it('skips a character with an unknown status', async () => {
+    mockFetch(
+      jsonResponse({ info: { pages: 1 }, results: [rick, { ...rick, id: 2, status: 'alive' }] }),
+    );
+    await expect(fetchCharacters({ page: 1 }, newSignal())).resolves.toEqual({
+      characters: [rick],
+      totalPages: 1,
+    });
+  });
 });

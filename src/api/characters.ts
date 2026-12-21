@@ -3,20 +3,23 @@ import type { CharacterSearch } from '../search/characterSearch.ts';
 const API_URL = 'https://rickandmortyapi.com/api/character';
 const BAD_DATA = 'The character service returned unexpected data. Try again later.';
 
+const STATUSES = ['Alive', 'Dead', 'unknown'] as const;
+export type CharacterStatus = (typeof STATUSES)[number];
+
 export interface Character {
   id: number;
   name: string;
-  status: string;
+  status: CharacterStatus;
   species: string;
   image: string;
 }
 
 export interface CharacterPage {
-  characters: Character[];
-  totalPages: number;
+  readonly characters: readonly Character[];
+  readonly totalPages: number;
 }
 
-export const EMPTY_PAGE: CharacterPage = { characters: [], totalPages: 0 };
+export const EMPTY_PAGE: CharacterPage = Object.freeze({ characters: [], totalPages: 0 });
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -27,7 +30,7 @@ function isCharacter(value: unknown): value is Character {
     isRecord(value) &&
     typeof value.id === 'number' &&
     typeof value.name === 'string' &&
-    typeof value.status === 'string' &&
+    STATUSES.some((status) => status === value.status) &&
     typeof value.species === 'string' &&
     typeof value.image === 'string'
   );
