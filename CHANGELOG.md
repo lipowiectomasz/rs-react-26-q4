@@ -294,3 +294,18 @@
 - **Verified:** lint, format and build pass; all tests pass. Coverage: 100% statements, lines and functions; 97.33% branches (only the non-`Error` fallback message in the two error components is uncovered).
 - **Skills used:** /review
 - **TODO:** Feature 4 is complete. Next: Feature 5 (search input; resetting the page to 1 on search change also closes Feature 3).
+
+## 2026-12-22 — Feature 5: search input design
+
+- **Did:** Designed the search input. No code yet.
+- **Options considered:** When the URL updates: on submit vs on every keystroke vs debounced. Where the input's value lives (local state vs derived from the URL). Where the page reset happens. Criteria: history entries, number of API calls, test complexity, the URL staying the source of truth on Back/Forward and shared links. Reading: TanStack Router docs → Search Params (writing search params, `navigate({ search })`); `docs/router.md` → Hooks.
+- **Decision & justification (student's words):**
+  - **On submit:** one search is one history entry, so a single Back undoes it. It's one API call per search instead of one per keystroke or debounce window. Tests stay simple: type, press Enter, check the URL, with no fake timers.
+  - **Input value:** local state while typing, initialised from `?search=`. The form has `key={search}`, so when the URL's search changes from outside (Back/Forward, a shared link, Clear search), React remounts it and the input shows the URL's value. The URL stays the source of truth for what is searched.
+  - **Page reset:** the submit handler navigates with `search: { page: 1, search }`, the one place that changes the search. Empty or spaces-only input removes `search` from the URL, the same rule as `validateSearch`.
+- **Concepts explained:** Coach raised three edge cases: does the `key` remount drop keyboard focus after a submit; does searching while a detail is open keep or close the detail; does resubmitting the same search create a duplicate history entry.
+- **TODO:** The student answers those three edge cases, then implements Feature 5 and its tests.
+- **Update (same day), the student revised the design after the edge-case questions:**
+  - **Focus:** dropped `key={search}`, because a remount would destroy the input and drop focus to the page, which is bad for keyboard and screen-reader users. It is replaced by React's "adjust state when a prop changes" pattern: the form stores the last URL search it synced and updates the text during render when the URL's search changes. The input element survives, so focus stays in it, and a test will check that.
+  - **Detail on search:** a search always navigates to `/characters`, so an open detail closes, because that character may not be in the new results.
+  - **Same search again:** when the search is unchanged and the page is already 1, submit does nothing, so there is no duplicate history entry. From page 3, the same search still goes to page 1.
