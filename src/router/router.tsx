@@ -5,11 +5,11 @@ import {
   redirect,
   type RouterHistory,
 } from '@tanstack/react-router';
-import Layout from '../layouts/Layout.tsx';
-import NotFoundPage from '../pages/NotFoundPage.tsx';
+import { Layout } from '../layouts/Layout.tsx';
+import { NotFoundPage } from '../pages/NotFoundPage.tsx';
 import { List } from '../pages/List.tsx';
-import About from '../pages/About.tsx';
-import Detail from '../pages/Details.tsx';
+import { About } from '../pages/About.tsx';
+import { Detail } from '../pages/Details.tsx';
 import { validateCharacterSearch } from '../search/characterSearch.ts';
 import { fetchCharacters } from '../api/characters.ts';
 import { ListError, ListPending } from '../pages/ListStates.tsx';

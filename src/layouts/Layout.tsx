@@ -1,6 +1,6 @@
 import { Link, Outlet } from '@tanstack/react-router';
 
-const Layout = () => (
+export const Layout = () => (
   <>
     <header>
       <nav aria-label="Main">
@@ -15,5 +15,3 @@ const Layout = () => (
     </main>
   </>
 );
-
-export default Layout;

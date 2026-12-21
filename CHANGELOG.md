@@ -237,3 +237,28 @@
 - **Verified:** lint, format and build pass; all tests pass. Coverage is 97.46% statements. Uncovered: `Pagination.tsx:10` (Previous link), `ListStates.tsx:13` (Try again click).
 - **Skills used:** /review
 - **TODO:** Test Previous and Try again. Justify the `Link` and hide choices. "Clear search" shows on page 1 even with no search. Inconsistent export style (`List` is named, the other pages are default).
+
+## 2026-12-21 — Feature 3, step 3: review fixes
+
+- **Did:** Committed as `fix: cover pagination and retry, refine empty state and pending timing`.
+  - **Empty-state action** moved into `EmptyAction`: "Go to page 1" when page > 1, "Clear search" only when a search exists, and no link otherwise.
+  - **List route** now sets `pendingMs: 200` and `pendingMinMs: 400`.
+  - **New tests:** Previous keeps the search; Try again refetches and shows the list (2 fetch calls, alert gone); an empty page 1 without a search shows no link.
+- **Options considered:** —
+- **Decision & justification:** Pending timing 200 / 400 ms, chosen by the student. No reason given for these values, for `Link` vs `useNavigate`, or for hiding vs disabling the edge controls; justification owed.
+- **Concepts explained:** —
+- **Verified:** lint, format and build pass. 52/52 tests pass. Coverage: 100% statements/lines/functions, 98.14% branches.
+- **Skills used:** /review
+- **TODO:** Export style is still mixed (named: `List`, `Pagination`, `ListStates`; default: `About`, `Details`, `NotFoundPage`, `Layout`). Three justifications are owed (above). Feature 3's "search change resets page to 1" lands with Feature 5.
+
+## 2026-12-21 — Feature 3: justifications + Feature 4 plan
+
+- **Did:** The pages now use named exports. Feature 3 is complete, except for "search change resets page", which lands with Feature 5.
+- **Options considered:** (see the step 3 entry)
+- **Decision & justification (student's words):**
+  - Pagination uses `Link` because the pages are real, shareable addresses.
+  - Edge controls are hidden because links can't be disabled, and "Page X of Y" shows the position.
+  - 200 / 400 ms pending timing: no flash, and readable when shown.
+  - Next up: Feature 4. Close links to `/characters` with the same `page` and `search`.
+- **Concepts explained:** —
+- **TODO:** `Layout.tsx` still uses `export default`. Feature 4: the detail loader, the loading indicator, the close control, and tests.
