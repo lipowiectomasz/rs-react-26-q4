@@ -1,8 +1,10 @@
 import { useState, type SubmitEvent } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
+
+const listApi = getRouteApi('/characters');
 
 export function SearchForm() {
-  const { page, search } = useSearch({ strict: false });
+  const { page, search } = listApi.useSearch();
   const navigate = useNavigate();
   const [text, setText] = useState(search ?? '');
   const [syncedSearch, setSyncedSearch] = useState(search);

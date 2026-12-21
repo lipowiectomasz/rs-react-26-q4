@@ -333,3 +333,4 @@
 - **Verified:** lint, format and build pass; 76/76 tests pass. Coverage: 100% statements, lines and functions; 97.75% branches.
 - **Skills used:** /review
 - **TODO:** Optional: justify `strict: false` or switch back to the typed route API. Next: Features 6/7 polish, then Feature 9 (E2E).
+- **Update (same day):** `SearchForm` is back on `getRouteApi('/characters').useSearch()`. In the student's words: `Layout` only renders it while the `/characters` match exists, so the typed API finds the match, and `page`/`search` are typed by the list route's schema again. Verified: `tsc` passes and 76/76 tests pass.
