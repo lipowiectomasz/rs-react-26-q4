@@ -9,7 +9,7 @@ function renderAt(...entries: string[]) {
     initialEntries: entries,
     initialIndex: entries.length - 1,
   });
-  const router = createAppRouter(history);
+  const router = createAppRouter(history, { defaultPendingMs: 0 });
   render(<RouterProvider router={router} />);
   return { router, history };
 }
@@ -17,6 +17,14 @@ function renderAt(...entries: string[]) {
 function pageInUrl(searchStr: string) {
   return new URLSearchParams(searchStr).get('page');
 }
+
+beforeEach(() => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+    Promise.resolve(
+      new Response(JSON.stringify({ info: { pages: 1 }, results: [] }), { status: 200 }),
+    ),
+  );
+});
 
 describe('Router Component Testing', () => {
   it('Show 404 on not existing site', async () => {

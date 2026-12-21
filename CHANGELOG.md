@@ -223,3 +223,17 @@
 - **Verified:** lint, format and build pass. 41/41 tests pass; coverage is 100%.
 - **Skills used:** /review
 - **TODO:** Step 3: loader, list rendering, pagination controls, and tests with a mocked `fetch`.
+
+## 2026-12-21 — Feature 3, step 3: loader, list, pagination (reviewed)
+
+- **Did:** The student built the list page:
+  - **Route:** the list route has `loaderDeps` (`page`, `search`), a `loader` that calls `fetchCharacters` with `abortController.signal`, `pendingComponent` (`ListPending`, an `<output>` with "Loading characters…") and `errorComponent` (`ListError`, `role="alert"` with the message and a "Try again" button that calls `router.invalidate()`).
+  - **`List`:** reads data via `getRouteApi('/characters')`. It renders character `Link`s to `/characters/$id` that keep `page` and `search`. When the list is empty it shows "Characters not found" with "Go to page 1" (when page > 1) or "Clear search".
+  - **`Pagination`:** a `<nav aria-label="Pagination">` with Previous/Next as `Link`s that keep the search; they are hidden at the edges, and the whole nav is hidden when there is only one page.
+  - **Tests:** `createAppRouter` takes optional router options so tests can set `defaultPendingMs: 0`. The router tests now stub `fetch` in `beforeEach`. The new `List.test.tsx` has 8 tests: rendering, Next via the URL, search kept, no pagination while loading, 404 past the end, clear search, 500 error UI, character link keeps `page`/`search`.
+- **Options considered:** Pagination as `Link` vs `useNavigate`; hide vs disable controls at the edges; pending flash (`pendingMs`).
+- **Decision & justification:** The student used `Link`s for pagination and _hid_ Previous/Next at the edges. No reason given for either yet; justification owed.
+- **Concepts explained:** A throwaway probe (deleted afterwards) confirmed that opening a detail does not refetch the list (1 fetch call), which matches the `loaderDeps` reasoning. The app keeps the default `pendingMs` (1000 ms), so the loading indicator only appears for slow loads.
+- **Verified:** lint, format and build pass; all tests pass. Coverage is 97.46% statements. Uncovered: `Pagination.tsx:10` (Previous link), `ListStates.tsx:13` (Try again click).
+- **Skills used:** /review
+- **TODO:** Test Previous and Try again. Justify the `Link` and hide choices. "Clear search" shows on page 1 even with no search. Inconsistent export style (`List` is named, the other pages are default).

@@ -7,10 +7,12 @@ import {
 } from '@tanstack/react-router';
 import Layout from '../layouts/Layout.tsx';
 import NotFoundPage from '../pages/NotFoundPage.tsx';
-import List from '../pages/List.tsx';
+import { List } from '../pages/List.tsx';
 import About from '../pages/About.tsx';
 import Detail from '../pages/Details.tsx';
 import { validateCharacterSearch } from '../search/characterSearch.ts';
+import { fetchCharacters } from '../api/characters.ts';
+import { ListError, ListPending } from '../pages/ListStates.tsx';
 
 const rootRoute = createRootRoute({
   component: Layout,
@@ -30,6 +32,12 @@ const listRoute = createRoute({
   path: '/characters',
   component: List,
   validateSearch: validateCharacterSearch,
+  loaderDeps: ({ search }) => ({ page: search.page, search: search.search }),
+  loader: ({ deps, abortController }) => fetchCharacters(deps, abortController.signal),
+  pendingComponent: ListPending,
+  errorComponent: ListError,
+  pendingMs: 200,
+  pendingMinMs: 400,
 });
 
 const detailRoute = createRoute({
@@ -63,8 +71,11 @@ export const routeTree = rootRoute.addChildren([
   aboutRoute,
 ]);
 
-export function createAppRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, history });
+export function createAppRouter(
+  history?: RouterHistory,
+  options: { defaultPendingMs?: number } = {},
+) {
+  return createRouter({ routeTree, history, ...options });
 }
 
 export const router = createAppRouter();
