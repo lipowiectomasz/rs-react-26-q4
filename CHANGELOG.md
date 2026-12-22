@@ -405,3 +405,8 @@
   - **Every "justification owed" marker above was answered in a later entry.**
   - **Still open:** the concept question "what router state would leak between tests with a shared router?" (asked three times, never answered).
 - **TODO:** Deploy with the host's SPA fallback; check a nested-URL reload and an unknown URL on the live site; open the PR into `routing` with the live link.
+  <<<<<<< HEAD
+  \=======
+- **Update (same day):** The open concept question is now answered. In the student's words: with a shared router, test B would start on `/about`, because the router keeps `router.state.location` from test A, so B wouldn't be testing the URL it set up. That is why each test builds its own router with `createAppRouter(memoryHistory)`. No decision points remain open.
+
+> > > > > > > 4eceb87 (test: type-check E2E code and scope detail assertions)
