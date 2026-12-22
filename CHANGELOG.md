@@ -334,3 +334,74 @@
 - **Skills used:** /review
 - **TODO:** Optional: justify `strict: false` or switch back to the typed route API. Next: Features 6/7 polish, then Feature 9 (E2E).
 - **Update (same day):** `SearchForm` is back on `getRouteApi('/characters').useSearch()`. In the student's words: `Layout` only renders it while the `/characters` match exists, so the typed API finds the match, and `page`/`search` are typed by the list route's schema again. Verified: `tsc` passes and 76/76 tests pass.
+
+## 2026-12-22 — Features 6 & 7: About + 404 link
+
+- **Did:** Committed as `feat: complete About page and add a link back from 404`.
+  - **About:** a labelled section with author info, a GitHub link and a link to the RS School React course.
+  - **`NotFoundPage`:** a clear message plus a "Back to the character list" `Link` to `/characters?page=1`.
+  - **Tests:** About shows the author info and the course link (with `href`); the 404 link leads back to the list.
+- **Options considered:** Where the 404 link points (`/` and its redirect vs `/characters?page=1` directly).
+- **Decision & justification:** `/characters?page=1`. In the student's words: the URL follows the same "page is always in the URL" rule, and the user lands on page 1 of the list without a redirect.
+- **Concepts explained:** —
+- **Verified:** all tests pass.
+- **TODO:** —
+
+## 2026-12-22 — Feature 9: E2E scope, network and structure
+
+- **Did:** Planned the Playwright E2E suite. No specs yet.
+- **Options considered:**
+  - **Scope:** which journeys need a real browser and the built app vs what stays in RTL.
+  - **Network:** the real Rick & Morty API vs `page.route()` with fixtures.
+  - **Structure:** page-object helpers vs inline locators.
+  - **Reading:** `docs/README.md` → Playwright; `playwright.config.ts` (runs `pnpm build && pnpm preview`).
+- **Decision & justification (the student's written decisions):**
+  - **Scope:** only journeys that need a real browser and the built app: paginating with the URL updating, opening and closing a detail, a search resetting the page to 1, Back after navigation, direct visits and reloads of nested URLs, and an unknown URL showing the 404 (proving the SPA fallback in preview). Validation edge cases and error states stay in RTL, where they're faster.
+  - **Network:** mocked with `page.route()` and fixed JSON fixtures, so specs are fast, don't break when the public API is slow or its data changes, and can assert exact names and page counts.
+  - **Structure:** one small page-object helper for the characters page (search box, list links, pagination, detail region), because every spec uses the same locators, so a markup change is fixed in one place. Assertions stay in the specs, so each test reads as a user story.
+- **Concepts explained:** Coach raised two limits of these choices: `vite preview` serves its own SPA fallback, so a passing reload test doesn't prove the _deployed_ host's fallback; and mocked fixtures don't catch changes in the real API's contract.
+- **TODO:** Student explains in their own words what `page.route()` intercepts and how they'll cover the deployed fallback. Then write the specs (by the student), and remove `e2e/example.spec.ts` when replaced.
+- **Update (same day):** The student accepts that fixtures can drift from the real API. In their words: the runtime check in `parseCharacterPage` would catch a changed shape in the live app with a readable error, and the E2E tests are about the app's behaviour, not about the API.
+- **Update (same day), the student answered the two open questions:**
+  - **`page.route()`:** in their words, it catches the browser's network requests, not a function in their code. The app runs in a separate browser that Playwright controls, so every request it sends, to any domain, goes through Playwright first. `vi.spyOn` only replaces `fetch` inside the test's own process, and in E2E the app isn't in that process.
+  - **Deployed fallback:** after deploying, they add the host's fallback config, open `/characters/5?page=2` directly on the live site and reload it. If the app shows instead of the host's 404, the fallback works.
+- **TODO:** Also check an unknown URL on the live site shows the app's 404, not the host's. Then write the E2E specs.
+
+## 2026-12-22 — Feature 9: Playwright E2E specs (reviewed)
+
+- **Did:** The student wrote the E2E suite:
+  - **`e2e/support/charactersPage.ts`:** a locators-only page object (search box, list region, character links, detail region, Close, Next/Previous inside the pagination nav).
+  - **`e2e/support/mockApi.ts`:** one `page.route('**/api/character**')` handler that tells detail, search and list requests apart and returns 404 like the real API.
+  - **`e2e/support/fixtures.ts`:** fixtures with data-URI images, so no external image requests are made.
+  - **`e2e/support/url.ts`:** a `pageParam` regex helper.
+  - **Specs:** pagination, open and close a detail, search resets to page 1, Back, a nested URL on a direct visit and reload, 404 with a link back. `e2e/example.spec.ts` was removed.
+- **Options considered:** — (implements the logged E2E decisions)
+- **Decision & justification:** — (logged in the E2E design entry)
+- **Concepts explained:** Review findings:
+  - `tsconfig.json` `include` covers only `src`, `vitest.setup.ts` and `vite.config.ts`, so `tsc --noEmit` (in `pnpm build`) never type-checks `e2e/` or `playwright.config.ts`. Playwright strips types without checking them.
+  - Some locators aren't scoped: the Earth (C-137) text and the Close link are searched page-wide, not within the detail region.
+- **Verified:** lint, format and `tsc` pass. `pnpm e2e` (with `CI=1`, headless, against `pnpm build && pnpm preview`): 6/6 pass in 3.2 s.
+- **Skills used:** /review
+- **TODO:** Bring `e2e/` under type-checking. Optional: scope the detail assertions. Then deploy (with the SPA fallback config), run the live checks, and reconcile the decision log before the PR.
+
+## 2026-12-22 — E2E fixes + end-of-session reconciliation
+
+- **Did:**
+  - `tsconfig.json` now includes `e2e` and `playwright.config.ts`, with `node` types, so `tsc` (and `pnpm build`) type-checks the E2E code.
+  - The page object's `closeDetail` is now scoped to the detail region.
+- **Options considered:** —
+- **Decision & justification:** —
+- **Concepts explained:** —
+- **Verified:**
+  - lint, format and `tsc` pass;
+  - 78/78 unit tests pass; coverage is 100% statements, lines and functions, 97.75% branches;
+  - `pnpm e2e` (headless, built app): 6/6 pass.
+- **Reconciliation of the decision points:**
+  - **Router:** TanStack Router, justified.
+  - **Data vs declarative mode:** React Router–specific, so not applicable. The TanStack equivalent (route `loader` vs component fetching) was decided and justified.
+  - **URL schema:** `/characters/$id?page=…&search=…`, justified (Feature 4 needs a child route with a param).
+  - **Testing strategy:** real `routeTree` in a fresh router per test, plus `vi.spyOn(fetch)`; justified.
+  - **E2E scope and structure:** justified.
+  - **Every "justification owed" marker above was answered in a later entry.**
+  - **Still open:** the concept question "what router state would leak between tests with a shared router?" (asked three times, never answered).
+- **TODO:** Deploy with the host's SPA fallback; check a nested-URL reload and an unknown URL on the live site; open the PR into `routing` with the live link.
