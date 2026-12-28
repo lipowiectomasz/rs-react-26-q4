@@ -150,3 +150,14 @@
   - First-paint flash: the transition makes it a visible 0.4s fade; accepted "since it only happens when the saved choice differs from the OS".
 - **Concepts explained:** Playwright runs TypeScript without type-checking it, and `e2e/` isn't in the `tsconfig.json` `include` list.
 - **TODO:** Write the specs; confirm the `focus()` question with the course; choose hosting.
+
+## 2026-12-29 — E2E specs
+
+- **Did:** Student wrote six Playwright specs for the planned journeys, with a locator-only page object, fixed product data and an API stub applied to every test. Reviewed by the AI: all six pass headlessly against a fresh build; type check, lint, format and unit tests pass.
+- **Options considered:** How to apply the API stub to every spec, and how to type-check the specs.
+- **Decision & justification:**
+  - The stub is an automatic fixture, "so every spec gets it without remembering"; product images are data URIs, "so nothing goes to the network".
+  - Experiment reported by the student: with `persistCart` set to `false`, the reload spec failed after the reload (expected "2 items", received "Your cart is empty") and passed again once restored.
+  - Limits of the stub (student's words): the real API "could be slow or down, change its response shape or image URLs, or block my domain, and every E2E test would stay green".
+- **Concepts explained:** None new.
+- **TODO:** Type-check the specs: the student reported adding `e2e` and `playwright.config.ts` to `tsconfig.json`, but the change isn't in the repository yet. Choose hosting; confirm the `focus()` question with the course.
