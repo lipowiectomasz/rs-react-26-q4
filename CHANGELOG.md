@@ -125,3 +125,28 @@
   - Control: a "Dark mode" button with `aria-pressed`, "so a screen reader announces it as a toggle and says whether it's on".
 - **Concepts explained:** AI pointed out that in Context the components reading the cart would re-render (every `InCartQuantity`), not necessarily each whole card.
 - **TODO:** Build the theme; keep the system preference separate from a saved choice; fix dark button contrast; plan the E2E tests.
+
+## 2026-12-29 — Theme with Context
+
+- **Did:** Student built the theme context, provider, `useTheme` hook and toggle, with tests, and changed dark-mode buttons to dark text. Reviewed by the AI: type check, lint, format, tests and build pass.
+- **Options considered:** When to save the theme, how to handle an invalid saved value or a missing provider, and whether a flash on first paint is acceptable.
+- **Decision & justification:**
+  - Saved "only when the user toggles it, so the OS preference is never stored"; invalid values are ignored; `useTheme` without a provider throws.
+  - First paint: CSS covers users whose system is dark; a short flash remains when the saved choice differs from the system, accepted "because DOM changes are allowed only in useEffect".
+  - The toggle is labelled with its action ("Switch to light mode"), replacing the planned `aria-pressed`. No reason given for the change yet.
+  - Profiler result reported by the student: toggling re-rendered only `ThemeProvider` and `ThemeToggle`.
+- **Concepts explained:** Student corrected the rationale: with the cart in Context, every `InCartQuantity`, every cart line and the summary would re-render on each add, though only one `InCartQuantity` and the summary change.
+- **TODO:** Check how the colour transition affects the first-paint flash; decide E2E scope, network handling and structure; confirm the `focus()` question with the course.
+
+## 2026-12-29 — E2E plan
+
+- **Did:** Student checked the first-paint flash, added `color-scheme` so native controls follow the theme, and planned the E2E tests. No specs yet. Reviewed by the AI: type check, lint, format and unit tests pass.
+- **Options considered:** Which journeys to cover beyond the four the task names; stubbing the API with `page.route` or calling the real one; page-object helpers or locators in each spec. Criteria: CI reliability, what a passing test proves, repetition and readability. Reading: Playwright Best Practices, Mock APIs, Page Object Models.
+- **Decision & justification:**
+  - Journeys: add to cart and see the summary update; change quantity with + and by typing; remove until the cart is empty; the summary survives navigation; the cart survives a reload, "which tests the loadCart and listener wiring in main.tsx"; the theme toggles and survives a reload.
+  - Network: `page.route` with fixed data, "because the public FakeStore API is slow and can change, and the specs are about my app's behaviour, not the API".
+  - Structure: a small page object with locators only, "because every spec uses the same buttons and summary"; assertions stay in the specs "so each one reads as a user story".
+  - Toggle label (open from the theme step): "a fixed 'Dark mode' label didn't tell sighted users what the button would do".
+  - First-paint flash: the transition makes it a visible 0.4s fade; accepted "since it only happens when the saved choice differs from the OS".
+- **Concepts explained:** Playwright runs TypeScript without type-checking it, and `e2e/` isn't in the `tsconfig.json` `include` list.
+- **TODO:** Write the specs; confirm the `focus()` question with the course; choose hosting.
