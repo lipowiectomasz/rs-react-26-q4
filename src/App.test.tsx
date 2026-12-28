@@ -1,11 +1,14 @@
-import { render, screen } from '@testing-library/react';
-import { App } from './App';
+import { describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { App } from './App.tsx';
+import { renderWithProviders } from './test/renderWithProviders.tsx';
+import { mockProducts } from './test/mockFetch.ts';
 
-// Smoke test — proves the Vitest + RTL + jsdom + jest-dom setup works.
-// Replace / expand with real behavior tests as you build the app (see docs/TASK.md, Feature 8).
 describe('App', () => {
-  it('renders the starting heading', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { name: /mini-shop/iu })).toBeInTheDocument();
+  it('shows the shop heading and the product list', async () => {
+    mockProducts([{ id: 1, title: 'Backpack', price: 109.95, image: 'bag.png' }]);
+    renderWithProviders(<App />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Mini-shop' })).toBeInTheDocument();
+    expect(await screen.findByRole('article', { name: 'Backpack' })).toBeInTheDocument();
   });
 });

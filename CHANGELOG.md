@@ -55,3 +55,21 @@
   - Loading products for the total: "a selector alone would stay null forever, so the cart summary will call useGetProductsQuery itself and use isLoading/isError to tell loading from failure".
 - **Concepts explained:** None new.
 - **TODO:** Clear the lint warning; write the selectors and decide how the total treats an unknown product id; choose how tests mock the products API.
+
+## 2026-12-28 — Cart selectors and test mocking
+
+- **Did:** Student wrote selectors for item count, quantity by product and cart total, with tests, and cleared the lint warning. Reviewed by the AI: type check, lint, format and tests pass.
+- **Options considered:** Mocking products in component tests: Mock Service Worker, stubbing `fetch`, or filling the cache with `upsertQueryData`. Criteria: how much real code runs, testing loading and errors, setup. Reading: Writing Tests, Vitest Mocking Requests.
+- **Decision & justification:**
+  - Unknown product: "the total adds only products with a known price and returns the missing ids", so the summary can show the total with a note and the cart line can offer Remove.
+  - Component tests use `vi.spyOn(globalThis, 'fetch')`: "because it runs the real RTK Query endpoint and parseProducts, and a 500 or a slow response is one line". Selector tests use `upsertQueryData`, "where a network isn't the point".
+- **Concepts explained:** A `Response` body can be read only once, so each stubbed request needs a new one.
+- **TODO:** Student to explain what `createSelector` adds in each selector; build the product list and decide which component subscribes to the cart.
+
+## 2026-12-28 — Product list and partial updates
+
+- **Did:** Student built the product list with loading, error and retry states, product cards with "Add to cart", an in-cart quantity, and component tests. Student also turned off `max-lines-per-function` for test files. Reviewed by the AI: type check, lint, format, tests and build pass; `fetch` spies are never restored between tests.
+- **Options considered:** Which component reads the cart: the whole list, each product card, or a smaller component inside the card. Criteria: what re-renders when product 1 is added, checked with the React DevTools Profiler. Reading: `useSelector` docs.
+- **Decision & justification:** A small `InCartQuantity` in each card, "so adding product 1 re-renders only that one". Profiler result reported by the student: only `InCartQuantity` for product 1 rendered; the list and all cards did not.
+- **Concepts explained:** Student explained `createSelector`: no difference for the count because it is a number, but a plain total selector would return a new object each time and cause a re-render on every store update.
+- **TODO:** Restore `fetch` spies after each test; choose the router; build the cart summary.
