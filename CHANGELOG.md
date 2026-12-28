@@ -103,3 +103,13 @@
   - Profiler result reported by the student: + on one line re-rendered only that `CartLine`, its `QuantityControl` and `CartSummary`.
 - **Concepts explained:** Refs and `focus()` are normal React, but the task's DOM rule names only the theme attribute as an exception.
 - **TODO:** Student to confirm with the course whether `focus()` through a ref is allowed; fix the review findings (nav link test, stray `routing` file, duplicate test helper, focus when − becomes disabled, retry on the cart page error); choose the cart persistence approach.
+
+## 2026-12-28 — Cart persistence
+
+- **Did:** Student fixed the cart page review findings, then added saving and loading of the cart with validation and tests. Reviewed by the AI: type check, lint, format, tests and build pass.
+- **Options considered:** Store-level saving (subscription or listener middleware) with `preloadedState`, a persistence library, or a custom hook. Criteria: where the saving code lives, loading before or after the first render, clean carts in tests, invalid saved data. Reading: `configureStore` and `createListenerMiddleware` docs.
+- **Decision & justification:**
+  - Listener middleware saves after cart actions and the app store starts from the saved cart, "so the saving code lives in one place for every page and the cart is there before the first render". Persistence is off by default in `makeStore`, so tests don't save to storage.
+  - Broken JSON or a wrong shape gives an empty cart; invalid or duplicate items are skipped, "like in parseProducts".
+- **Concepts explained:** Importing `store.ts` creates the app store, so it reads storage even in tests.
+- **TODO:** Student to consider how a future cart action would be saved; confirm the `focus()` question with the course; decide Context vs store for the theme and write the rationale.
