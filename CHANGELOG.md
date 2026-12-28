@@ -1,1 +1,57 @@
 # Decision log — Mini-shop (Task 3)
+
+## 2026-12-22 — State library
+
+- **Did:** Reviewed the task and starter, and agreed on a build order. No app code yet.
+- **Options considered:** Redux Toolkit or Zustand, weighed on structure, selective subscriptions, immutability, tooling, testing and the Task 4 pairing. Reading: `docs/state-management.md` (_Theory_, _Questions to weigh_).
+- **Decision & justification:** Deferred by student — provisionally chose Redux Toolkit and wants to read more before giving a reason. Revisit before the store is set up.
+- **Concepts explained:** None yet; the student has used a store before.
+- **TODO:** Confirm the choice with a one-line reason.
+
+## 2026-12-22 — Store shape
+
+- **Did:** Chose the outline of the store. No app code yet.
+- **Options considered:** Cart item as product id + quantity, or a product copy + quantity; products in their own slice, or one shared shop slice. Criteria: price changes, rendering after a reload, who reads the data, stored or derived values. Reading: Redux Essentials, Choosing the State Structure.
+- **Decision & justification:** Chose product id + quantity for cart items and a separate products slice. Justification: Unresolved (not student's call) — a reason was only invited as optional; to be asked directly next.
+- **Concepts explained:** None yet.
+- **TODO:** Add a one-line reason for each choice; sketch the state types, actions and selectors.
+
+## 2026-12-28 — Library and store shape confirmed
+
+- **Did:** Gave reasons for the open choices and moved products from a hand-written slice to RTK Query. No app code yet.
+- **Options considered:** For products: own slice, one shared shop slice, React state, local `products.json`, or RTK Query (raised by the student). Criteria: who reads products, loading and error states, overlap with Task 4, where totals are combined, testing. Reading: Redux Essentials, RTK Query Overview.
+- **Decision & justification:**
+  - Redux Toolkit: "it is ready toolset that contains all required elements for efficient work with Redux".
+  - Cart item as id + quantity: "that's minimum of data that we need to have in cart to keep and to finalize the buy and count the prices at the end"; other product data can be found by id.
+  - RTK Query for products: "it is dedicated for getting data from API. It caches results, supports loading and error catching".
+- **Concepts explained:** What a slice is; adding to the cart doesn't change product data; RTK Query keeps its cache in the Redux store under its own reducer.
+- **TODO:** Decide where quantities and prices are combined into totals; sketch the types, cart actions and selectors.
+
+## 2026-12-28 — Cart slice
+
+- **Did:** Student added Redux Toolkit and React Redux, the product and cart types, and the cart slice (add, remove, set quantity, clear) with unit tests. Reviewed by the AI: type check, lint, format and tests pass.
+- **Options considered:** Cart items as an array, or an object keyed by product id. Criteria: finding an item, adding a duplicate, keeping order, saving to `localStorage`. Reading: Redux Essentials part 2, `createSlice` docs.
+- **Decision & justification:**
+  - Array of `{ productId, quantity }`: "it keeps the order items were added and saves to localStorage as plain JSON; with a few items, finding one by id is cheap".
+  - Quantity of 0 or less removes the item, handled in the `setQuantity` reducer "so a 0 can never stay in the state".
+- **Concepts explained:** None new; asked the student to explain why Immer makes the reducer code safe.
+- **TODO:** Handle `NaN` in `setQuantity` (found in review); decide where totals are calculated; write the selectors.
+
+## 2026-12-28 — Cart fix and totals
+
+- **Did:** Student made `setQuantity` ignore non-finite quantities, added a test, and moved the repeated filter into a helper. Reviewed by the AI: type check and tests pass; lint reports one warning about a long test function.
+- **Options considered:** Total price in a selector over the cart and the RTK Query cache, or in a component / custom hook using the query hook. Criteria: loading behaviour, testing, re-renders. Reading: Deriving Data with Selectors.
+- **Decision & justification:** Item count is a plain cart selector; the total uses `createSelector` over the cart and the RTK Query cache, "because it stays in one place, is easy to test and returns null while products load".
+- **Concepts explained:** Student explained Immer: `createSlice` gives the reducer a draft and builds a new state from it; in a component the same line would mutate real state and React wouldn't re-render. AI explained that reading the RTK Query cache in a selector doesn't start a request.
+- **TODO:** Clear the lint warning; decide what keeps products loaded for the total, and what it returns on an error or unknown product id; set up the store and API.
+
+## 2026-12-28 — Store and products API
+
+- **Did:** Student added the RTK Query products API with response validation and tests, the store, typed hooks and the `Provider`. Reviewed by the AI: type check, tests and build pass; the lint warning about a long test function remains.
+- **Options considered:** Endpoints: full list, one per product, or both. Store: one exported store, or a function that creates one. Criteria: pages needed, what the total looks up, a clean cart and API cache per test. Reading: RTK Query Quick Start, Redux Toolkit TypeScript Quick Start, Writing Tests.
+- **Decision & justification:**
+  - Only `getProducts`: "because the total needs every product's price".
+  - `makeStore` factory: "so each test gets a clean cart and API cache".
+  - Loading products for the total: "a selector alone would stay null forever, so the cart summary will call useGetProductsQuery itself and use isLoading/isError to tell loading from failure".
+- **Concepts explained:** None new.
+- **TODO:** Clear the lint warning; write the selectors and decide how the total treats an unknown product id; choose how tests mock the products API.
