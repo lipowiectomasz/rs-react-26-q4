@@ -31,8 +31,10 @@ export function QuantityControl({ productId, quantity, title }: QuantityControlP
       <button
         type="button"
         aria-label={`Decrease quantity: ${title}`}
-        disabled={quantity <= 1}
-        onClick={() => dispatch(setQuantity({ productId, quantity: quantity - 1 }))}
+        aria-disabled={quantity <= 1}
+        onClick={() => {
+          if (quantity > 1) dispatch(setQuantity({ productId, quantity: quantity - 1 }));
+        }}
       >
         −
       </button>

@@ -1,27 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { Provider } from 'react-redux';
-import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
-import { createAppRouter } from './router.ts';
+import { screen, within } from '@testing-library/react';
 import { makeStore } from './store.ts';
 import { mockProducts } from '../test/mockFetch.ts';
+import { renderApp } from '../test/renderApp.tsx';
 
 const products = [
   { id: 1, title: 'Backpack', price: 109.95, image: 'bag.png' },
   { id: 2, title: 'T-shirt', price: 22.3, image: 'shirt.png' },
 ];
-
-function renderApp(url = '/', store = makeStore()) {
-  const history = createMemoryHistory({ initialEntries: [url] });
-  const router = createAppRouter(history);
-  render(
-    <Provider store={store}>
-      <RouterProvider router={router} />
-    </Provider>,
-  );
-  return { store, router, user: userEvent.setup() };
-}
 
 const cartItems = () => screen.findByRole('status', { name: 'Cart items' });
 
@@ -97,5 +83,14 @@ describe('cart summary', () => {
       }),
     );
     expect(await screen.findByText('Total: $109.95 (1 unavailable)')).toBeInTheDocument();
+  });
+
+  it('opens the cart page from the nav link', async () => {
+    mockProducts(products);
+    const { router, user } = renderApp('/');
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    await user.click(within(nav).getByRole('link', { name: 'Cart' }));
+    expect(await screen.findByRole('heading', { name: 'Your cart' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/cart');
   });
 });

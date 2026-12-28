@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { makeStore } from '../app/store.ts';
 import { renderApp } from '../test/renderApp.tsx';
-import { mockProducts } from '../test/mockFetch.ts';
+import { jsonResponse, mockProducts } from '../test/mockFetch.ts';
 
 const products = [
   { id: 1, title: 'Backpack', price: 109.95, image: 'bag.png' },
@@ -44,7 +44,7 @@ describe('CartPage', () => {
     const { store, user } = renderApp('/cart', cartWith([{ productId: 1, quantity: 1 }]));
     const bag = await line('Backpack');
     const decrease = within(bag).getByRole('button', { name: 'Decrease quantity: Backpack' });
-    expect(decrease).toBeDisabled();
+    expect(decrease).toHaveAttribute('aria-disabled', 'true');
     await user.click(within(bag).getByRole('button', { name: 'Increase quantity: Backpack' }));
     expect(store.getState().cart.items[0]?.quantity).toBe(2);
     await user.click(decrease);
@@ -101,5 +101,35 @@ describe('CartPage', () => {
     expect(
       within(missing).getByRole('button', { name: 'Remove: Unavailable product' }),
     ).toBeInTheDocument();
+  });
+
+  it('keeps focus on − when it reaches 1', async () => {
+    mockProducts(products);
+    const { store, user } = renderApp('/cart', cartWith([{ productId: 1, quantity: 2 }]));
+    const decrease = within(await line('Backpack')).getByRole('button', {
+      name: 'Decrease quantity: Backpack',
+    });
+    decrease.focus();
+    await user.keyboard('{Enter}');
+    expect(store.getState().cart.items[0]?.quantity).toBe(1);
+    expect(decrease).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(store.getState().cart.items[0]?.quantity).toBe(1);
+  });
+
+  it('lets the user retry or remove lines when products fail to load', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(jsonResponse({}, 500)));
+    const { store, user } = renderApp('/cart', cartWith([{ productId: 1, quantity: 1 }]));
+    const alert = await screen.findByRole('alert');
+    expect(
+      within(await line('Product #1')).getByRole('button', { name: 'Remove: Product #1' }),
+    ).toBeInTheDocument();
+
+    fetchSpy.mockImplementation(() => Promise.resolve(jsonResponse(products)));
+    await user.click(within(alert).getByRole('button', { name: 'Try again' }));
+    expect(await line('Backpack')).toBeInTheDocument();
+    expect(store.getState().cart.items).toHaveLength(1);
   });
 });

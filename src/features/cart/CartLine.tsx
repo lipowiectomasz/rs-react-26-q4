@@ -1,7 +1,6 @@
 import { useAppDispatch, useAppSelector } from '../../app/hooks.ts';
-import { useGetProductsQuery } from '../products/productsApi.ts';
 import { formatPrice } from '../../format.ts';
-import { selectQuantityById } from './cartSelectors.ts';
+import { selectProductById, selectProductsFailed, selectQuantityById } from './cartSelectors.ts';
 import { removeItem } from './cartSlice.ts';
 import { QuantityControl } from './QuantityControl.tsx';
 
@@ -13,11 +12,10 @@ interface CartLineProps {
 export function CartLine({ productId, onRemoved }: CartLineProps) {
   const dispatch = useAppDispatch();
   const quantity = useAppSelector((state) => selectQuantityById(state, productId));
-  const { product } = useGetProductsQuery(undefined, {
-    selectFromResult: ({ data }) => ({ product: data?.find((item) => item.id === productId) }),
-  });
+  const product = useAppSelector((state) => selectProductById(state, productId));
+  const failed = useAppSelector(selectProductsFailed);
 
-  const title = product?.title ?? 'Unavailable product';
+  const title = product?.title ?? (failed ? `Product #${productId}` : 'Unavailable product');
 
   function remove() {
     dispatch(removeItem(productId));
@@ -35,7 +33,11 @@ export function CartLine({ productId, onRemoved }: CartLineProps) {
             <p>Line total: {formatPrice(product.price * quantity)}</p>
           </>
         ) : (
-          <p>This product is no longer available.</p>
+          <p>
+            {failed
+              ? 'Product details could not be loaded.'
+              : 'This product is no longer available.'}
+          </p>
         )}
         <button type="button" aria-label={`Remove: ${title}`} onClick={remove}>
           Remove

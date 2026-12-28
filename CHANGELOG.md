@@ -92,3 +92,14 @@
 - **Decision & justification:** The header summary stays on every page and is "the only place with the grand total"; the cart page will show lines and line totals, "so the total never appears twice". Each test gets its own router with memory history and its own `makeStore`. Profiler result reported by the student: adding a product re-rendered only `CartSummary` and that product's `InCartQuantity`.
 - **Concepts explained:** Student explained that clicking through tests client-side navigation, while starting on `/cart` with a preloaded store only tests rendering a given state, and that the count is announced through an `output` element. AI pointed out that the current test shows the state survives, but not that the summary stays mounted.
 - **TODO:** Replace the `querySelector` fallback in the nav test; choose the quantity control and build the cart lines; check button contrast in the dark palette during the theme step.
+
+## 2026-12-28 — Cart page and quantity control
+
+- **Did:** Student built the cart page with cart lines, quantity control, line totals, Remove, and empty, loading, error and missing-product states, with tests. The routing test now checks that the summary element is the same one after navigation. Reviewed by the AI: type check, lint, format, tests and build pass.
+- **Options considered:** Quantity control: − / + buttons, a number input, or both. Criteria: large changes, an empty field while retyping, keyboard use and labels. Also: focus after Remove, and which lines re-render.
+- **Decision & justification:**
+  - Both buttons and input, "so 1 to 12 is one edit". The input only dispatches whole numbers from 1 up, "because Number('') is 0 and my reducer removes items at 0"; − is disabled at 1, "so only Remove deletes a line".
+  - After Remove, focus moves to the "Your cart" heading and a status message says what was removed.
+  - Profiler result reported by the student: + on one line re-rendered only that `CartLine`, its `QuantityControl` and `CartSummary`.
+- **Concepts explained:** Refs and `focus()` are normal React, but the task's DOM rule names only the theme attribute as an exception.
+- **TODO:** Student to confirm with the course whether `focus()` through a ref is allowed; fix the review findings (nav link test, stray `routing` file, duplicate test helper, focus when − becomes disabled, retry on the cart page error); choose the cart persistence approach.

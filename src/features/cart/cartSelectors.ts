@@ -4,6 +4,14 @@ import { productsApi } from '../products/productsApi.ts';
 
 const selectProductsResult = productsApi.endpoints.getProducts.select();
 
+export function selectProductById(state: RootState, productId: number) {
+  return selectProductsResult(state).data?.find((product) => product.id === productId);
+}
+
+export function selectProductsFailed(state: RootState): boolean {
+  return selectProductsResult(state).isError;
+}
+
 export const selectCartItems = (state: RootState) => state.cart.items;
 
 export const selectCartProductIds = createSelector([selectCartItems], (items) =>
