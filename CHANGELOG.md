@@ -73,3 +73,22 @@
 - **Decision & justification:** A small `InCartQuantity` in each card, "so adding product 1 re-renders only that one". Profiler result reported by the student: only `InCartQuantity` for product 1 rendered; the list and all cards did not.
 - **Concepts explained:** Student explained `createSelector`: no difference for the count because it is a number, but a plain total selector would return a new object each time and cause a re-render on every store update.
 - **TODO:** Restore `fetch` spies after each test; choose the router; build the cart summary.
+
+## 2026-12-28 — Router and layout plan
+
+- **Did:** Student set `restoreMocks: true` in the Vitest config and added an `h2` section heading above the product list. Reviewed by the AI: type check, lint, format and tests pass. No routing code yet.
+- **Options considered:** React Router, TanStack Router, or no router. Criteria: showing and testing that the cart persists across navigation, setup, existing knowledge, fit with the stack. Reading: `docs/router.md`, TanStack Router overview.
+- **Decision & justification:**
+  - TanStack Router: "cause I know it from Task 2, including memory history for tests".
+  - Two pages: `/` for products and `/cart` for cart items.
+  - Cart summary in the layout, next to the nav and above the `Outlet`, "so it stays mounted when the page changes"; the Redux `Provider` wraps the `RouterProvider`.
+- **Concepts explained:** None new.
+- **TODO:** Build the routes, layout and summary; decide what the summary shows on `/cart`; then build the cart page.
+
+## 2026-12-28 — Routes, layout and cart summary
+
+- **Did:** Student built the routes, layout, not-found page, cart summary and styles, with routing and summary tests using memory history. Reviewed by the AI: type check, lint, format, tests and build pass.
+- **Options considered:** What the layout summary shows on `/cart`, so the total isn't repeated.
+- **Decision & justification:** The header summary stays on every page and is "the only place with the grand total"; the cart page will show lines and line totals, "so the total never appears twice". Each test gets its own router with memory history and its own `makeStore`. Profiler result reported by the student: adding a product re-rendered only `CartSummary` and that product's `InCartQuantity`.
+- **Concepts explained:** Student explained that clicking through tests client-side navigation, while starting on `/cart` with a preloaded store only tests rendering a given state, and that the count is announced through an `output` element. AI pointed out that the current test shows the state survives, but not that the summary stays mounted.
+- **TODO:** Replace the `querySelector` fallback in the nav test; choose the quantity control and build the cart lines; check button contrast in the dark palette during the theme step.

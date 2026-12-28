@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { RouterProvider, createMemoryHistory } from '@tanstack/react-router';
@@ -38,13 +38,17 @@ describe('routing and layout', () => {
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });
 
-  it('opens the cart page from the nav', async () => {
+  it('keeps the same summary element and its state after navigating to the cart', async () => {
     mockProducts(products);
     const { router, user } = renderApp('/');
-    const nav = await screen.findByRole('navigation', { name: 'Main' });
-    await user.click(nav.querySelector('a[href="/cart"]') ?? nav);
-    expect(await screen.findByRole('heading', { name: 'Your cart' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Add to cart: Backpack' }));
+    const summaryBefore = screen.getByRole('region', { name: 'Cart' });
+    await user.click(screen.getByRole('link', { name: 'View cart' }));
+    await screen.findByRole('heading', { name: 'Your cart' });
     expect(router.state.location.pathname).toBe('/cart');
+    expect(screen.getByRole('region', { name: 'Cart' })).toBe(summaryBefore);
+    expect(await cartItems()).toHaveTextContent('1 item');
+    expect(within(summaryBefore).getByText('Total: $109.95')).toBeInTheDocument();
   });
 });
 

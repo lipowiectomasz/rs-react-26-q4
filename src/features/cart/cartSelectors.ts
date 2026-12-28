@@ -6,6 +6,10 @@ const selectProductsResult = productsApi.endpoints.getProducts.select();
 
 export const selectCartItems = (state: RootState) => state.cart.items;
 
+export const selectCartProductIds = createSelector([selectCartItems], (items) =>
+  items.map((item) => item.productId),
+);
+
 export const selectItemCount = createSelector([selectCartItems], (items) => {
   let count = 0;
   for (const item of items) count += item.quantity;
