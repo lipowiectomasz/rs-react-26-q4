@@ -113,3 +113,15 @@
   - Broken JSON or a wrong shape gives an empty cart; invalid or duplicate items are skipped, "like in parseProducts".
 - **Concepts explained:** Importing `store.ts` creates the app store, so it reads storage even in tests.
 - **TODO:** Student to consider how a future cart action would be saved; confirm the `focus()` question with the course; decide Context vs store for the theme and write the rationale.
+
+## 2026-12-28 — Context vs store, and theme design
+
+- **Did:** Student changed the persistence listener to save whenever `state.cart` changes and moved the real store to `main.tsx`, so tests don't read storage. Wrote the Context-vs-store rationale and planned the theme. No theme code yet, apart from the dark palette already in the CSS. Reviewed by the AI: type check, lint, format, tests and build pass.
+- **Options considered:** Context or store, weighed on how often the value changes, how many components read it, and Context having no selective subscription. Starting theme: always light, system preference, or last choice. Also: provider position and how the control announces its state. Reading: `docs/context-api.md` (_Understanding Context API_).
+- **Decision & justification:**
+  - Rationale (student's words): "the theme changes rarely, maybe once per visit, while the cart changes on every click. Context has no selective subscription, so every component reading it re-renders when its value changes. With the cart in Redux, the Profiler showed that adding a product re-rendered only that product's InCartQuantity and the CartSummary; in Context, every card, cart line and the summary would re-render on each 'Add to cart'. For the theme that cost doesn't matter, because it changes rarely and only the toggle reads it."
+  - Starting theme: the last choice from `localStorage`, otherwise the system preference.
+  - Provider: wraps the whole app in `main.tsx`; only components that call `useTheme` re-render, "because the rest is passed as children and the colours switch through data-theme on html and CSS variables".
+  - Control: a "Dark mode" button with `aria-pressed`, "so a screen reader announces it as a toggle and says whether it's on".
+- **Concepts explained:** AI pointed out that in Context the components reading the cart would re-render (every `InCartQuantity`), not necessarily each whole card.
+- **TODO:** Build the theme; keep the system preference separate from a saved choice; fix dark button contrast; plan the E2E tests.

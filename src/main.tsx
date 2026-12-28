@@ -20,6 +20,7 @@ import { router } from './app/router.ts';
 import './index.css';
 import { makeStore } from './app/store.ts';
 import { loadCart } from './features/cart/cartStorage.ts';
+import { ThemeProvider } from './theme/ThemeProvider.tsx';
 
 const store = makeStore({ cart: loadCart() }, { persistCart: true });
 
@@ -30,8 +31,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <Provider store={store}>
-      <RouterProvider router={router} />
-    </Provider>
+    <ThemeProvider>
+      <Provider store={store}>
+        <RouterProvider router={router} />
+      </Provider>
+    </ThemeProvider>
   </StrictMode>,
 );

@@ -1,5 +1,6 @@
 import { Link, Outlet } from '@tanstack/react-router';
 import { CartSummary } from '../features/cart/CartSummary.tsx';
+import { ThemeToggle } from '../theme/ThemeToggle.tsx';
 
 export function Layout() {
   return (
@@ -11,6 +12,7 @@ export function Layout() {
             <Link to="/">Products</Link>
             <Link to="/cart">Cart</Link>
           </nav>
+          <ThemeToggle />
           <CartSummary />
         </div>
       </header>
