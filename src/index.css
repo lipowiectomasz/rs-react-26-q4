@@ -11,6 +11,7 @@
   color: var(--text);
   background: var(--bg);
   --on-accent: #ffffff;
+  color-scheme: light;
 }
 
 :root[data-theme='dark'] {
@@ -22,6 +23,7 @@
   --danger: #f87171;
   --border: #374151;
   --on-accent: #111827;
+  color-scheme: dark;
 }
 
 * {
