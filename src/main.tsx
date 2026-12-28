@@ -14,7 +14,15 @@
  */
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App.tsx';
+import { Provider } from 'react-redux';
+import { RouterProvider } from '@tanstack/react-router';
+import { router } from './app/router.ts';
+import './index.css';
+import { makeStore } from './app/store.ts';
+import { loadCart } from './features/cart/cartStorage.ts';
+import { ThemeProvider } from './theme/ThemeProvider.tsx';
+
+const store = makeStore({ cart: loadCart() }, { persistCart: true });
 
 const rootElement = document.querySelector('#root');
 if (!rootElement) {
@@ -23,6 +31,10 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <ThemeProvider>
+      <Provider store={store}>
+        <RouterProvider router={router} />
+      </Provider>
+    </ThemeProvider>
   </StrictMode>,
 );
