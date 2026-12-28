@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.17.0",
+    "@tanstack/react-router": "^1.172.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "react-redux": "^9.3.3"
